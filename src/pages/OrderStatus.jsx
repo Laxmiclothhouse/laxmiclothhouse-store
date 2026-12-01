@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 import { formatINR, formatDateTime } from '../utils/format.js';
 import { refundState } from '../orderFlow.js';
-import { fetchDelhiveryTrack, isDelhiveryOrder } from '../utils/delhivery.js';
+import { fetchBookMyDocketTrack, isBookMyDocketOrder } from '../utils/bookmydocket.js';
 import { whatsappShareLink } from '../utils/whatsappShare.js';
 const ORD_TIMELINE = [
   { status: 'placed', label: 'Order Placed', icon: '📋' },
@@ -47,7 +47,7 @@ export default function OrderStatus() {
     const awb = order?.trackingNo;
     if (!awb) return;
     setCourierBusy(true);
-    const t = await fetchDelhiveryTrack(awb);
+    const t = await fetchBookMyDocketTrack(awb);
     setCourierTrack(t.ok ? t : t.configured === false ? { notConfigured: true } : { error: t.error });
     setCourierBusy(false);
   };
@@ -55,11 +55,11 @@ export default function OrderStatus() {
   useEffect(() => {
     setCourierTrack(null);
     if (!order || !order.trackingNo) return undefined;
-    if (!isDelhiveryOrder(order)) return undefined;
+    if (!isBookMyDocketOrder(order)) return undefined;
     if (!(order.status === 'shipped' || order.status === 'delivered')) return undefined;
     let cancelled = false;
     (async () => {
-      const t = await fetchDelhiveryTrack(order.trackingNo);
+      const t = await fetchBookMyDocketTrack(order.trackingNo);
       if (cancelled) return;
       setCourierTrack(t.ok ? t : t.configured === false ? { notConfigured: true } : { error: t.error });
     })();
@@ -480,7 +480,7 @@ export default function OrderStatus() {
                 <div className="ship-track">
                   <div className="ship-track-row">
                     <span className="muted tiny">Courier</span>
-                    <strong>{order.courier || 'Delhivery'}</strong>
+                    <strong>{order.courier || 'BookMyDocket'}</strong>
                   </div>
                   <div className="ship-track-row">
                     <span className="muted tiny">Tracking number</span>
@@ -494,7 +494,7 @@ export default function OrderStatus() {
                   )}
                   <a
                     className="btn btn-sm btn-gold track-external"
-                    href={`https://delhivery.com/track/package/${order.trackingNo}`}
+                    href={`https://www.bookmydocket.com/track/${order.trackingNo}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
