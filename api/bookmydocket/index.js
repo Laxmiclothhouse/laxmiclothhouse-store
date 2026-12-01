@@ -19,7 +19,7 @@ async function handleShipment(req, res) {
     const result = await createShipment(order, pickup || {});
     if (!result.ok) return res.status(502).json({ ok: false, configured: true, error: result.error });
     return res.json({ ok: true, configured: true, awb: result.awb, labelUrl: result.labelUrl });
-  } catch (err) { return res.status(500).json({ ok: false, error: 'Failed' }); }
+  } catch (err) { console.error('bookmydocket shipment error:', err); return res.status(500).json({ ok: false, error: err?.message || 'Failed' }); }
 }
 
 async function handleTrack(req, res) {
