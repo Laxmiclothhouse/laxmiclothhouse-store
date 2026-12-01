@@ -53,7 +53,7 @@ export async function createShipment(order, pickup = {}) {
     order_id: order.id,
     order_value: Number(order.total) || 0,
     payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
-    weight: Math.max(1, (order.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0) * 500 || 500,
+    weight: Math.max(1, (order.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0) * 500 || 500),
     delivery_address: {
       name: order.customer?.name || 'Customer',
       phone: String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
