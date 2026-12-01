@@ -893,7 +893,7 @@ export default function Admin() {
                      onChange={(e) => setForm({ ...form, weightGrams: Number(e.target.value) || 500 })}
                      placeholder="500"
                    />
-                   <span className="muted tiny">Used by live Delhivery shipping to calculate rate by weight.</span>
+                   <span className="muted tiny">Used by live BookMyDocket shipping to calculate rate by weight.</span>
                  </label>
                </div>
 
@@ -1494,7 +1494,7 @@ export default function Admin() {
 
             {(s.shippingSource || "product") === "delhivery" && (
               <div className="flash-sale-settings">
-                <h3 style={{ margin: "6px 0 10px" }}>📦 Delhivery rate card</h3>
+                <h3 style={{ margin: "6px 0 10px" }}>📦 BookMyDocket rate card</h3>
                 <label>Zones — one per line: key | base | per500g | codExtra | minCharge | freeAbove
                   <textarea
                     rows="6"

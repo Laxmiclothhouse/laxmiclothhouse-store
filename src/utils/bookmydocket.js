@@ -24,5 +24,11 @@ export async function bookBookMyDocketShipment(order) {
 
 export function isBookMyDocketOrder(order) {
   const o = order || {};
-  return /bookmydocket/i.test(String(o.courier || '')) || Boolean(o.delhivery?.awb && /bookmydocket/i.test(String(o.courier || '')));
+  return /bookmydocket/i.test(String(o.courier || ''));
+}
+
+export function scansStale(order) {
+  const t = order?.delhivery?.lastSyncedAt;
+  if (!t) return true;
+  return Date.now() - new Date(t).getTime() > 10 * 60 * 1000;
 }

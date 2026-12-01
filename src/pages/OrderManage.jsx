@@ -5,7 +5,7 @@ import { useData } from '../context/DataContext.jsx';
 import { formatINR, formatDateTime } from '../utils/format.js';
 import { invoicePdfUrl, downloadInvoicePdf, printInvoicePdf } from '../utils/invoicePdf.js';
 import { FLOW, statusMeta, payMeta, nextStatuses, flowStepIndex, ROLE_LABELS, REQUIRED_FIELDS, refundState } from '../orderFlow.js';
-import { bookDelhiveryShipment, fetchDelhiveryTrack, isDelhiveryOrder, scansStale } from '../utils/delhivery.js';
+import { bookBookMyDocketShipment, fetchBookMyDocketTrack, isBookMyDocketOrder, scansStale } from '../utils/bookmydocket.js';
 import PdfViewer from '../components/PdfViewer.jsx';
 
 export default function OrderManage() {
@@ -217,10 +217,10 @@ export default function OrderManage() {
   useEffect(() => {
     if (!order || !isStaff) return undefined;
     if (order.status !== 'shipped' || !order.trackingNo) return undefined;
-    if (!isDelhiveryOrder(order) || !scansStale(order)) return undefined;
+    if (!isBookMyDocketOrder(order) || !scansStale(order)) return undefined;
     let cancelled = false;
     (async () => {
-      const t = await fetchDelhiveryTrack(order.trackingNo);
+      const t = await fetchBookMyDocketTrack(order.trackingNo);
       if (cancelled || !t.ok) return;
       mergeDelhivery(order.id, {
         awb: t.awb || order.trackingNo,
@@ -231,7 +231,7 @@ export default function OrderManage() {
       });
       if (t.storeStatus === 'delivered' && order.status !== 'delivered') {
         updateOrderStatus(order.id, 'delivered', 'Delivered', {
-          note: `Auto-synced from Delhivery: ${t.status}`,
+          note: `Auto-synced from BookMyDocket: ${t.status}`,
           by: { uid: user.id, name: user.name || user.email, role: user.role },
         });
       }
@@ -246,16 +246,16 @@ export default function OrderManage() {
   const bookPickup = async () => {
     if (dhlBusy) return;
     setDhlBusy(true);
-    setDhlMsg('Booking pickup with Delhivery…');
-    const r = await bookDelhiveryShipment(order);
+    setDhlMsg('Booking pickup with BookMyDocket…');
+    const r = await bookBookMyDocketShipment(order);
     setDhlBusy(false);
     if (!r.ok) {
       setDhlMsg(r.error || 'Booking failed.');
       return;
     }
-    setDhlMsg(`Waybill ${r.waybill} created${r.demo ? ' (DEMO MODE — simulated Delhivery, no real shipment)' : ''}. Confirm "Ship" below.`);
+    setDhlMsg(`Waybill ${r.waybill} created${r.demo ? ' (DEMO MODE — simulated BookMyDocket, no real shipment)' : ''}. Confirm "Ship" below.`);
     mergeDelhivery(order.id, { awb: r.waybill, labelUrl: r.labelUrl || '' });
-    setTracking({ courier: 'Delhivery', trackingNo: r.waybill, open: true, labelUrl: r.labelUrl || '' });
+    setTracking({ courier: 'BookMyDocket', trackingNo: r.waybill, open: true, labelUrl: r.labelUrl || '' });
     if (r.labelUrl) window.open(r.labelUrl, '_blank', 'noopener');
   };
 
@@ -264,7 +264,7 @@ export default function OrderManage() {
     if (!order?.trackingNo || dhlBusy) return;
     setDhlBusy(true);
     setDhlMsg('Fetching courier updates…');
-    const t = await fetchDelhiveryTrack(order.trackingNo);
+    const t = await fetchBookMyDocketTrack(order.trackingNo);
     if (!t.ok) {
       setDhlMsg(t.error || 'Tracking unavailable.');
       setDhlBusy(false);
@@ -281,7 +281,7 @@ export default function OrderManage() {
 if ((t.storeStatus === 'delivered') && t.storeStatus !== order.status) {
         const label = 'Delivered';
         updateOrderStatus(order.id, t.storeStatus, label, {
-          note: `Auto-synced from Delhivery: ${t.status}`,
+          note: `Auto-synced from BookMyDocket: ${t.status}`,
           by: { uid: user.id, name: user.name || user.email, role: user.role },
         });
       }
@@ -425,9 +425,9 @@ if ((t.storeStatus === 'delivered') && t.storeStatus !== order.status) {
                   className="chip"
                   onClick={bookPickup}
                   disabled={dhlBusy}
-                  title="Create the waybill via the Delhivery API (before the token is added, book in the Delhivery panel and enter the AWB manually)"
-                >
-                  🚚 Book Delhivery pickup
+title="Create the waybill via the BookMyDocket API"
+                  >
+                  🚚 Book BookMyDocket pickup
                 </button>
               )}
             </div>
