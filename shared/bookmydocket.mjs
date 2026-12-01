@@ -51,7 +51,10 @@ export async function createShipment(order, pickup = {}) {
   const items = (order.items || []).map((it) => `${it.name}${(it.colorName || it.color) ? ` (${it.colorName || it.color})` : ''} x${it.qty}`).join(', ');
   const payload = {
     order_id: order.id,
-    consignee: {
+    order_value: Number(order.total) || 0,
+    payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
+    weight: Math.max(1, (order.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0) * 500 || 500,
+    delivery_address: {
       name: order.customer?.name || 'Customer',
       phone: String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
       address: ship.address || '',
@@ -59,29 +62,17 @@ export async function createShipment(order, pickup = {}) {
       state: ship.state || '',
       pincode: String(ship.pincode || '').slice(0, 6),
     },
-    pickup: {
-      name: pickup.sellerName || order.storeName || 'Store',
-      address: pickup.address || ship.address || '',
-      city: pickup.city || ship.city || '',
-      pincode: pickup.pincode || String(ship.pincode || '').slice(0, 6),
-      phone: pickup.phone || String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
-    },
-    package: {
-      description: (items || 'Apparel').slice(0, 180),
-      weight: '0.5',
-      payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'COD' : 'Prepaid',
-      cod_amount: String(order.payment?.mode || '').toLowerCase() === 'cod' ? String(order.total || 0) : '0',
-      declared_value: String(order.total || 0),
-    },
+    products: (order.items || []).map((it) => ({ name: it.name, quantity: Number(it.qty) || 1, price: Number(it.price) || 0 })),
   };
   try {
     const res = await fetch(`${BASE}/api/v1/shipments/book`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
     const raw = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: raw?.message || raw?.error || `HTTP ${res.status}`, raw };
-    const awb = raw?.awb || raw?.tracking_number || raw?.data?.awb || raw?.data?.tracking_number || '';
-    const labelUrl = raw?.label_url || raw?.labelUrl || raw?.data?.label_url || '';
+    const d = raw?.data || {};
+    const awb = d.awb_number || '';
+    const labelUrl = d.label_url || d.tracking_url || '';
     if (!awb) return { ok: false, error: 'No AWB in response', raw };
-    return { ok: true, awb: String(awb), labelUrl: String(labelUrl), raw };
+    return { ok: true, awb: String(awb), labelUrl: String(labelUrl), courier: d.courier_name || '', raw };
   } catch (err) {
     return { ok: false, error: err.message || 'Network error' };
   }
@@ -97,8 +88,10 @@ export async function trackByAwb(awb) {
     const res = await fetch(`${BASE}/api/v1/shipments/track`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ awb: wbn }) });
     const raw = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: raw?.message || raw?.error || `HTTP ${res.status}` };
-    const status = raw?.status || raw?.current_status || raw?.data?.status || '';
-    return { ok: true, awb: wbn, status: String(status), storeStatus: mapToStoreStatus(status), scans: raw?.scans || raw?.data?.scans || [], lastScan: null, expectedDelivery: raw?.expected_delivery || null };
+    const d = raw?.data || {};
+    const status = d.current_status || d.status || '';
+    const scans = (d.scans || []).map((s) => ({ status: s.status || '', detail: s.activity || '', location: s.location || '', time: s.timestamp || '' }));
+    return { ok: true, awb: d.awb_number || wbn, status: String(status), storeStatus: mapToStoreStatus(status), scans, lastScan: scans[0] || null, expectedDelivery: null, trackingUrl: d.tracking_url || '' };
   } catch (err) {
     return { ok: false, error: err.message || 'Network error' };
   }
