@@ -66,7 +66,9 @@ export async function createShipment(order, pickup = {}) {
   };
   try {
     const res = await fetch(`${BASE}/api/v1/shipments/book`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
-    const raw = await res.json().catch(() => ({}));
+    const text = await res.text();
+    let raw;
+    try { raw = JSON.parse(text); } catch { raw = { rawText: text }; }
     if (!res.ok) return { ok: false, error: raw?.message || raw?.error || `HTTP ${res.status}`, raw };
     const d = raw?.data || {};
     const awb = d.awb_number || '';
