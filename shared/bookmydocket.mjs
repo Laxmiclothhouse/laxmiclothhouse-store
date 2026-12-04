@@ -61,7 +61,7 @@ export async function createShipment(order, pickup = {}) {
   const payload = {
     order_id: order.id,
     order_value: Number(order.total) || 0,
-    payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
+    payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'COD' : 'Prepaid',
     weight: Math.max(1, (order.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0) * 500 || 500),
     pickup_address: pickupAddress,
     delivery_address: {
