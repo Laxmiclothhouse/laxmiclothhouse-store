@@ -49,11 +49,21 @@ export async function createShipment(order, pickup = {}) {
   if (!t) return { ok: false, error: 'BookMyDocket login failed' };
   const ship = order.shipping || {};
   const items = (order.items || []).map((it) => `${it.name}${(it.colorName || it.color) ? ` (${it.colorName || it.color})` : ''} x${it.qty}`).join(', ');
+  const pickup = order.pickup || {};
+  const pickupAddress = {
+    name: pickup.sellerName || order.storeName || 'Store',
+    phone: pickup.phone || String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
+    address: pickup.address || ship.address || '',
+    city: pickup.city || ship.city || '',
+    state: pickup.state || ship.state || '',
+    pincode: pickup.pincode || String(ship.pincode || '').slice(0, 6),
+  };
   const payload = {
     order_id: order.id,
     order_value: Number(order.total) || 0,
     payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
     weight: Math.max(1, (order.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0) * 500 || 500),
+    pickup_address: pickupAddress,
     delivery_address: {
       name: order.customer?.name || 'Customer',
       phone: String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
