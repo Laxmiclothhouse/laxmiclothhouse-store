@@ -65,8 +65,10 @@ export async function createShipment(order, pickup = {}) {
     products: (order.items || []).map((it) => ({ name: it.name, quantity: Number(it.qty) || 1, price: Number(it.price) || 0 })),
   };
   try {
+    console.log('[BookMyDocket] createShipment payload:', JSON.stringify(payload, null, 2));
     const res = await fetch(`${BASE}/api/v1/shipments/book`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
     const text = await res.text();
+    console.log('[BookMyDocket] createShipment response:', res.status, text);
     let raw;
     try { raw = JSON.parse(text); } catch { raw = { rawText: text }; }
     if (!res.ok) return { ok: false, error: raw?.message || raw?.error || `HTTP ${res.status}`, raw };
@@ -76,6 +78,7 @@ export async function createShipment(order, pickup = {}) {
     if (!awb) return { ok: false, error: 'No AWB in response', raw };
     return { ok: true, awb: String(awb), labelUrl: String(labelUrl), courier: d.courier_name || '', raw };
   } catch (err) {
+    console.error('[BookMyDocket] createShipment error:', err);
     return { ok: false, error: err.message || 'Network error' };
   }
 }
