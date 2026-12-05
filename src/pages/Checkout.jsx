@@ -91,7 +91,7 @@ export default function Checkout() {
   // dependency list (the object's identity changes when settings reload).
   const rateCardKey = JSON.stringify(settings.rateCard || null);
   let shippingFee = 0;
-  if (shippingSource === 'delhivery' || shippingSource === 'bookmydocket') {
+  if (shippingSource === 'bookmydocket') {
     const fb = effCart.reduce((sum, c) => {
       const p = products.find((x) => x.id === c.id);
       const pu = p && typeof p.shippingCost === 'number' ? p.shippingCost : 99;
@@ -129,7 +129,7 @@ export default function Checkout() {
   // falls back silently to the per-product fee, so the API can never
   // block checkout.
   React.useEffect(() => {
-    if (shippingSource !== 'delhivery' && shippingSource !== 'bookmydocket') {
+    if (shippingSource !== 'bookmydocket') {
       setLiveShipping(null);
       setLiveShippingError(null);
       setLiveShippingLoading(false);
@@ -149,25 +149,17 @@ export default function Checkout() {
 
     const timer = setTimeout(async () => {
       try {
-        const endpoint = shippingSource === 'bookmydocket' ? '/api/bookmydocket/rate' : '/api/delhivery/pincode';
-        const body = {
-          pincode: pin,
-          weightGrams: buyWeightGrams > 0 ? buyWeightGrams : 500,
-          state: shipping.state || '',
-          paymentMode: String(method || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
-          orderValue: effSubtotal,
-        };
-        if (shippingSource === 'delhivery') {
-          body.rateCard = settings.rateCard || null;
-          body.deliveryMinDays = settings.deliveryMinDays;
-          body.deliveryMaxDays = settings.deliveryMaxDays;
-        } else if (shippingSource === 'bookmydocket') {
-          body.rateCard = settings.rateCard || null;
-        }
-        const res = await fetch(endpoint, {
+        const res = await fetch('/api/bookmydocket/rate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: JSON.stringify({
+            pincode: pin,
+            weightGrams: buyWeightGrams > 0 ? buyWeightGrams : 500,
+            state: shipping.state || '',
+            paymentMode: String(method || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
+            orderValue: effSubtotal,
+            rateCard: settings.rateCard || null,
+          }),
           signal: ctrl.signal,
         });
         const data = await res.json().catch(() => ({}));
@@ -177,7 +169,7 @@ export default function Checkout() {
             serviceable: !!data.serviceable,
             shippingCost: Number.isFinite(data.shippingCost) ? data.shippingCost : null,
             expectedDelivery: data.expectedDelivery || null,
-            via: data.via || (shippingSource === 'bookmydocket' ? 'BookMyDocket' : 'Delhivery'),
+            via: data.via || 'BookMyDocket',
           });
           setLiveShippingError(null);
         } else {

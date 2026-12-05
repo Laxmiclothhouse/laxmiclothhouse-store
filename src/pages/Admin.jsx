@@ -1487,13 +1487,12 @@ export default function Admin() {
 <select value={s.shippingSource || 'product'} onChange={(e) => setSField('shippingSource')(e)}>
                       <option value="product">Per‑product flat fee (default)</option>
                       <option value="bookmydocket">Live BookMyDocket rate by pincode + weight</option>
-                      <option value="delhivery">Live Delhivery rate by pincode + weight</option>
                     </select>
                  </label>
-                 <span className="muted tiny">Choose how checkout calculates shipping. 'bookmydocket' or 'delhivery' uses live courier rates based on pincode + order weight.</span>
+                 <span className="muted tiny">Choose how checkout calculates shipping. 'bookmydocket' uses live courier rates based on pincode + order weight.</span>
                </div>
 
-            {((s.shippingSource || "product") === "bookmydocket" || (s.shippingSource || "product") === "delhivery") && (
+            {((s.shippingSource || "product") === "bookmydocket") && (
               <div className="flash-sale-settings">
                 <h3 style={{ margin: "6px 0 10px" }}>📦 Rate card</h3>
                 <label>Zones — one per line: key | base | per500g | codExtra | minCharge | freeAbove
