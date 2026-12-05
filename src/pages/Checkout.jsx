@@ -561,6 +561,9 @@ body: JSON.stringify({
                       {liveShipping.via ? ` <span className="tiny muted">· {liveShipping.via}</span>` : ''}
                     </span>
                   )}
+                  {liveShipping && !liveShippingLoading && liveShipping.expectedDelivery && (
+                    <span className="pin-msg ok tiny">Estimated delivery: {liveShipping.expectedDelivery}</span>
+                  )}
                   {liveShippingLoading && <span className="pin-msg muted">Calculating shipping…</span>}
                   {liveShippingError && <span className="pin-msg error">Shipping: {liveShippingError}</span>}
                 </>
