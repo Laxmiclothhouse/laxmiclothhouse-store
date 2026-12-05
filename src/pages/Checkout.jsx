@@ -553,8 +553,8 @@ export default function Checkout() {
                 </div>
               )}
 
-              {pinLookup.status === 'loading' && <span className="pin-msg muted">Looking up pincode…</span>}
-              {pinLookup.status === 'ok' && (
+              {pinLookup.status === 'loading' && shippingSource !== 'bookmydocket' && <span className="pin-msg muted">Looking up pincode…</span>}
+              {pinLookup.status === 'ok' && shippingSource !== 'bookmydocket' && (
                 <span className="pin-msg ok">
                   ✓ {pinLookup.district || pinLookup.city}
                   {pinLookup.state ? `, ${pinLookup.state}` : ''}
@@ -566,15 +566,21 @@ export default function Checkout() {
                   )}
                 </span>
               )}
-              {pinLookup.status === 'none' && (
+              {pinLookup.status === 'none' && shippingSource !== 'bookmydocket' && (
                 <span className="pin-msg error">✕ Pincode {pinLookup.pincode} was not found — please check it.</span>
               )}
-              {pinLookup.status === 'error' && (
+              {pinLookup.status === 'error' && shippingSource !== 'bookmydocket' && (
                 <span className="pin-msg muted">City/state could not be fetched — you can type them by hand.</span>
               )}
 
-              {pinInfo.state === 'ok' && <span className="pin-msg ok">✓ {pinInfo.label}</span>}
-              {pinInfo.state === 'no' && <span className="pin-msg error">✕ {pinInfo.label}</span>}
+              {shippingSource === 'bookmydocket' && pinInfo.state !== 'empty' && (
+                <span className={`pin-msg ${pinInfo.state === 'ok' ? 'ok' : 'error'}`}>
+                  {pinInfo.state === 'ok' ? '✓ Deliverable' : '✕ Not deliverable'}
+                </span>
+              )}
+
+              {shippingSource !== 'bookmydocket' && pinInfo.state === 'ok' && <span className="pin-msg ok">✓ {pinInfo.label}</span>}
+              {shippingSource !== 'bookmydocket' && pinInfo.state === 'no' && <span className="pin-msg error">✕ {pinInfo.label}</span>}
             </div>
             </div>
           </div>
