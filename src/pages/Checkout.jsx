@@ -292,11 +292,11 @@ export default function Checkout() {
   const pinCode = String(shipping.pincode || '').trim();
   const pinInfo = /^\d{6}$/.test(pinCode)
     ? (() => {
-        // With Delhivery shipping the courier decides serviceability, so its
+        // With BookMyDocket shipping the courier decides serviceability, so its
         // live answer wins over the static serviceablePincodes list. When the
         // API is unavailable nothing is set, so we fall back to the list and
         // never wrongly block a valid pincode.
-        if (shippingSource === 'delhivery' && liveShipping) {
+        if (shippingSource === 'bookmydocket' && liveShipping) {
           if (liveShipping.serviceable) {
             return {
               state: 'ok',
@@ -534,7 +534,7 @@ export default function Checkout() {
               />
 
               {/* ── Live shipping info ─────────────────────────── */}
-              {shippingSource === "delhivery" && liveShipping && (
+              {shippingSource === "bookmydocket" && liveShipping && (
                 <div className="live-shipping">
                   {liveShippingLoading && <span className="pin-msg muted">Checking shipping…</span>}
                   {!liveShippingLoading && liveShipping.shippingCost != null && (
