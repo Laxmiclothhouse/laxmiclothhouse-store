@@ -1489,31 +1489,9 @@ export default function Admin() {
                       <option value="bookmydocket">Live BookMyDocket rate by pincode + weight</option>
                     </select>
                  </label>
-                 <span className="muted tiny">Choose how checkout calculates shipping. 'bookmydocket' uses live courier rates based on pincode + order weight.</span>
-               </div>
+<span className="muted tiny">Choose how checkout calculates shipping. 'bookmydocket' uses live courier rates based on pincode + order weight (no manual rate card needed — rates fetched from BookMyDocket API).</span>
+                </div>
 
-            {((s.shippingSource || "product") === "bookmydocket") && (
-              <div className="flash-sale-settings">
-                <h3 style={{ margin: "6px 0 10px" }}>📦 Rate card</h3>
-                <label>Zones — one per line: key | base | per500g | codExtra | minCharge | freeAbove
-                  <textarea
-                    rows="6"
-                    value={rateCardToText(s.rateCard)}
-                    onChange={(e) => setS({ ...s, rateCard: textToRateCard(e.target.value) })}
-                    placeholder={"pin:124 | 40 | 25 | 20 | 60 | 0\ndefault | 90 | 50 | 40 | 120 | 0"}
-                  />
-                  <span className="muted tiny">
-                    Checkout charges the courier rate for the parcel weight plus the COD surcharge.
-                    A key is matched as the longest <code>pin:12345</code> prefix, then a lowercase
-                    state name (e.g. <code>haryana</code>), then <code>default</code>.
-                    <strong> base</strong> is a flat charge, <strong>per500g</strong> is added per
-                    500 g slab, <strong>minCharge</strong> is a floor, and <strong>freeAbove</strong>
-                    makes that zone free at or above the given order value (0 = never free).
-                    Copy these numbers from your courier contract — the courier has no public rate API.
-                  </span>
-                </label>
-              </div>
-            )}
             <div className="pay-mode-row">
               <label style={{ display: 'block', marginBottom: 4 }}>Payment mode</label>
               <div className="pay-mode-options">

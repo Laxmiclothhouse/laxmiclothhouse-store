@@ -87,9 +87,6 @@ export default function Checkout() {
 
 
   const shippingSource = settings.shippingSource || 'product';
-  // Serialised rate card — a stable primitive for the live-quote effect's
-  // dependency list (the object's identity changes when settings reload).
-  const rateCardKey = JSON.stringify(settings.rateCard || null);
   let shippingFee = 0;
   if (shippingSource === 'bookmydocket') {
     const fb = effCart.reduce((sum, c) => {
@@ -152,14 +149,12 @@ export default function Checkout() {
         const res = await fetch('/api/bookmydocket/rate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+body: JSON.stringify({
             pincode: pin,
             weightGrams: buyWeightGrams > 0 ? buyWeightGrams : 500,
-            state: shipping.state || '',
             paymentMode: String(method || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
             orderValue: effSubtotal,
-            rateCard: settings.rateCard || null,
-            pickupPincode: pin, // Use same pincode as pickup for now
+            pickupPincode: pin,
           }),
           signal: ctrl.signal,
         });
@@ -199,7 +194,6 @@ export default function Checkout() {
     shippingSource,
     method,
     effSubtotal,
-    rateCardKey,
   ]);
 
   // ── Pincode → city / district / state ───────────────────────
