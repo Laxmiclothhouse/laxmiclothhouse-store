@@ -21,11 +21,22 @@ export default async function handler(req, res) {
 
     if (!result.ok) return res.json({ ok: false, serviceable: false, error: result.error });
 
-    // If rateCard provided, use it (format: { zones: { key: { same, per500g, codExtra, minCharge, freeAbove } } })
+    // If BookMyDocket returned actual rates, use them
+    if (result.shippingCost != null) {
+      return res.json({
+        ok: true,
+        serviceable: true,
+        shippingCost: result.shippingCost,
+        expectedDelivery: result.estimatedDays || null,
+        via: result.courier || 'BookMyDocket',
+        raw: result.raw,
+      });
+    }
+
+    // Fallback: rate card (if configured)
     let shippingCost = null;
     if (rateCard && rateCard.zones) {
       const zones = rateCard.zones;
-      // Find matching zone: pin:XXXXXX > state > default
       let zone = zones[`pin:${pin}`];
       if (!zone) zone = zones[String(state).toLowerCase()];
       if (!zone) zone = zones['default'];
@@ -40,7 +51,7 @@ export default async function handler(req, res) {
       }
     }
 
-    // Fallback: estimate from weight slabs
+    // Final fallback: weight-based estimate
     if (shippingCost === null) {
       const kg = Math.max(0.5, weightGrams / 1000);
       let base = 0;
@@ -53,7 +64,7 @@ export default async function handler(req, res) {
       shippingCost = Math.round(base + codSurcharge);
     }
 
-    return res.json({ ok: true, serviceable: true, shippingCost, expectedDelivery: null, via: 'BookMyDocket', raw: result.raw });
+    return res.json({ ok: true, serviceable: true, shippingCost, expectedDelivery: null, via: 'BookMyDocket (fallback)', raw: result.raw });
   } catch (err) {
     console.error('bookmydocket rate error:', err);
     return res.status(500).json({ ok: false, error: err?.message || 'Rate check failed' });

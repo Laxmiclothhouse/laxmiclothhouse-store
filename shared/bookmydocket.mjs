@@ -144,7 +144,10 @@ export async function checkServiceability(pincode, options = {}) {
   const payload = {
     pickup_pincode: options.pickupPincode || pin,
     delivery_pincode: pin,
-    weight: options.weight || 0.5,
+    weight: Math.round((options.weight || 0.5) * 1000), // convert kg to grams
+    length: 15,
+    breadth: 10,
+    height: 5,
     payment_mode: options.paymentMode || 'prepaid',
     shipment_value: options.shipmentValue || 0,
   };
@@ -152,7 +155,23 @@ export async function checkServiceability(pincode, options = {}) {
     const res = await fetch(`${BASE}/api/v1/shipments/check-serviceability`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
     const raw = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, serviceable: false, error: raw?.message || raw?.error || `HTTP ${res.status}` };
-    return { ok: true, serviceable: true, raw };
+    const services = raw?.data?.available_services || [];
+    if (services.length === 0) return { ok: true, serviceable: false, error: 'No courier service available for this route', raw };
+    // Pick cheapest service (or first available)
+    const best = services.reduce((a, b) => (Number(a.total) < Number(b.total) ? a : b));
+    return {
+      ok: true,
+      serviceable: true,
+      shippingCost: Math.round(Number(best.total)),
+      courier: best.courier_name,
+      serviceName: best.service_name,
+      estimatedDays: best.estimated_delivery_days,
+      rate: Number(best.rate),
+      codCharges: Number(best.cod_charges),
+      gst: Number(best.gst),
+      zone: best.zone,
+      raw,
+    };
   } catch (err) {
     return { ok: false, serviceable: false, error: err.message || 'Network error' };
   }
