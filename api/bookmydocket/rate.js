@@ -4,7 +4,7 @@ import { checkServiceability, isConfigured } from '../../shared/bookmydocket.mjs
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { pincode, weightGrams = 500, paymentMode = 'prepaid', orderValue = 0, rateCard = null, pickupPincode = null } = req.body || {};
+  const { pincode, weightGrams = 500, paymentMode = 'prepaid', orderValue = 0, rateCard = null, pickupPincode = null, state = '' } = req.body || {};
 
   const pin = String(pincode || '').replace(/\D/g, '').slice(0, 6);
   if (!/^\d{6}$/.test(pin)) return res.status(400).json({ ok: false, error: 'Invalid pincode' });
@@ -21,17 +21,18 @@ export default async function handler(req, res) {
 
     if (!result.ok) return res.json({ ok: false, serviceable: false, error: result.error });
 
-    // If rateCard provided, use it (same logic as Delhivery)
+    // If rateCard provided, use it (format: { zones: { key: { same, per500g, codExtra, minCharge, freeAbove } } })
     let shippingCost = null;
-    if (rateCard) {
+    if (rateCard && rateCard.zones) {
+      const zones = rateCard.zones;
       // Find matching zone: pin:XXXXXX > state > default
-      let zone = rateCard.find((z) => z.key === `pin:${pin}`);
-      if (!zone) zone = rateCard.find((z) => z.key === String(req.body.state || '').toLowerCase());
-      if (!zone) zone = rateCard.find((z) => z.key === 'default');
+      let zone = zones[`pin:${pin}`];
+      if (!zone) zone = zones[String(state).toLowerCase()];
+      if (!zone) zone = zones['default'];
       if (zone) {
         const kg = Math.max(0.5, weightGrams / 1000);
         const slabs = Math.ceil(kg / 0.5);
-        shippingCost = Number(zone.base || 0) + (slabs - 1) * Number(zone.per500g || 0);
+        shippingCost = Number(zone.same || 0) + (slabs - 1) * Number(zone.per500g || 0);
         if (String(paymentMode).toLowerCase() === 'cod') shippingCost += Number(zone.codExtra || 0);
         if (Number(zone.minCharge || 0) > shippingCost) shippingCost = Number(zone.minCharge);
         if (Number(zone.freeAbove || 0) > 0 && orderValue >= Number(zone.freeAbove)) shippingCost = 0;
