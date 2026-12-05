@@ -1484,17 +1484,18 @@ export default function Admin() {
 
             <div className="grid2">
                  <label>Shipping cost source
-                   <select value={s.shippingSource || 'product'} onChange={(e) => setSField('shippingSource')(e)}>
-                     <option value="product">Per-product shipping cost (current)</option>
-                     <option value="delhivery">Live Delhivery rate by pincode + weight</option>
-                   </select>
+<select value={s.shippingSource || 'product'} onChange={(e) => setSField('shippingSource')(e)}>
+                      <option value="product">Per‑product flat fee (default)</option>
+                      <option value="bookmydocket">Live BookMyDocket rate by pincode + weight</option>
+                      <option value="delhivery">Live Delhivery rate by pincode + weight</option>
+                    </select>
                  </label>
-                 <span className="muted tiny">Choose how checkout calculates shipping. 'delhivery' uses live courier rates based on pincode + order weight.</span>
+                 <span className="muted tiny">Choose how checkout calculates shipping. 'bookmydocket' or 'delhivery' uses live courier rates based on pincode + order weight.</span>
                </div>
 
-            {(s.shippingSource || "product") === "delhivery" && (
+            {((s.shippingSource || "product") === "bookmydocket" || (s.shippingSource || "product") === "delhivery") && (
               <div className="flash-sale-settings">
-                <h3 style={{ margin: "6px 0 10px" }}>📦 BookMyDocket rate card</h3>
+                <h3 style={{ margin: "6px 0 10px" }}>📦 Rate card</h3>
                 <label>Zones — one per line: key | base | per500g | codExtra | minCharge | freeAbove
                   <textarea
                     rows="6"
@@ -1509,7 +1510,7 @@ export default function Admin() {
                     <strong> base</strong> is a flat charge, <strong>per500g</strong> is added per
                     500 g slab, <strong>minCharge</strong> is a floor, and <strong>freeAbove</strong>
                     makes that zone free at or above the given order value (0 = never free).
-                    Copy these numbers from your Delhivery contract — the courier has no public rate API.
+                    Copy these numbers from your courier contract — the courier has no public rate API.
                   </span>
                 </label>
               </div>
