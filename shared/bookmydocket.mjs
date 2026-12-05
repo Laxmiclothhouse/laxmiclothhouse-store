@@ -52,10 +52,10 @@ export async function createShipment(order, pickup = {}) {
   const pickupInfo = order.pickup || {};
   const storePincode = order.storePincode || pickupInfo.pincode || String(ship.pincode || '').slice(0, 6);
 
-  // Build pickup address - use pickup_address_id if available, otherwise inline
+  // Build pickup address - only use if we have a specific pickupAddressId
   let pickupAddressId = pickupInfo.pickupAddressId || order.pickupAddressId;
   let pickupAddress = null;
-  if (!pickupAddressId) {
+  if (pickupAddressId) {
     pickupAddress = {
       name: pickupInfo.sellerName || order.storeName || 'Store',
       phone: pickupInfo.phone || String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
@@ -86,7 +86,6 @@ export async function createShipment(order, pickup = {}) {
     order_id: order.id,
     order_value: Number(order.total) || 0,
     payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
-    courier_name: order.courierName || undefined, // optional, let API auto-select
     weight: weightGrams,
     length: 15,
     breadth: 10,
