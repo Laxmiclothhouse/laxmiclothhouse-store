@@ -135,14 +135,21 @@ export function mapToStoreStatus(raw) {
   return 'shipped';
 }
 
-export async function checkServiceability(pincode) {
+export async function checkServiceability(pincode, options = {}) {
   const pin = String(pincode || '').replace(/\D/g, '').slice(0, 6);
   if (!/^\d{6}$/.test(pin)) return { ok: false, serviceable: false, error: 'pincode must be 6 digits' };
   if (!isConfigured()) return { ok: false, serviceable: false, configured: false, error: 'BookMyDocket not configured' };
   const t = await getToken();
   if (!t) return { ok: false, serviceable: false, error: 'BookMyDocket login failed' };
+  const payload = {
+    pickup_pincode: options.pickupPincode || pin,
+    delivery_pincode: pin,
+    weight: options.weight || 0.5,
+    payment_mode: options.paymentMode || 'prepaid',
+    shipment_value: options.shipmentValue || 0,
+  };
   try {
-    const res = await fetch(`${BASE}/api/v1/shipments/check-serviceability`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ pincode: pin }) });
+    const res = await fetch(`${BASE}/api/v1/shipments/check-serviceability`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
     const raw = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, serviceable: false, error: raw?.message || raw?.error || `HTTP ${res.status}` };
     return { ok: true, serviceable: true, raw };

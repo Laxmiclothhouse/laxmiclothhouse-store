@@ -159,6 +159,7 @@ export default function Checkout() {
             paymentMode: String(method || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
             orderValue: effSubtotal,
             rateCard: settings.rateCard || null,
+            pickupPincode: pin, // Use same pincode as pickup for now
           }),
           signal: ctrl.signal,
         });
