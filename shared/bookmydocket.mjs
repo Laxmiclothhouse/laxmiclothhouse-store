@@ -157,8 +157,17 @@ export async function checkServiceability(pincode, options = {}) {
     if (!res.ok) return { ok: false, serviceable: false, error: raw?.message || raw?.error || `HTTP ${res.status}` };
     const services = raw?.data?.available_services || [];
     if (services.length === 0) return { ok: true, serviceable: false, error: 'No courier service available for this route', raw };
-    // Pick cheapest service (or first available)
-    const best = services.reduce((a, b) => (Number(a.total) < Number(b.total) ? a : b));
+    // Pick service with best (lowest) delivery days, then by cost
+    const parseDays = (s) => {
+      const m = String(s.estimated_delivery_days || '').match(/(\d+)/);
+      return m ? parseInt(m[1], 10) : 99;
+    };
+    const best = services.reduce((a, b) => {
+      const daysA = parseDays(a);
+      const daysB = parseDays(b);
+      if (daysA !== daysB) return daysA < daysB ? a : b;
+      return Number(a.total) < Number(b.total) ? a : b;
+    });
     return {
       ok: true,
       serviceable: true,
