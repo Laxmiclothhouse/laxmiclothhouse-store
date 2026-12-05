@@ -533,25 +533,7 @@ export default function Checkout() {
                 aria-label="Pincode"
               />
 
-              {/* ── Live shipping info ─────────────────────────── */}
-              {shippingSource === "bookmydocket" && liveShipping && (
-                <div className="live-shipping">
-                  {liveShippingLoading && <span className="pin-msg muted">Checking shipping…</span>}
-                  {!liveShippingLoading && liveShipping.shippingCost != null && (
-                    <span className="pin-msg ok">
-                      Shipping <strong>₹{liveShipping.shippingCost}</strong>
-                      {liveShipping.via ? ` <span className="tiny muted">· {liveShipping.via}</span>` : ''}
-                    </span>
-                  )}
-                  {!liveShippingLoading && liveShipping.shippingCost == null && liveShipping.serviceable && (
-                    <span className="pin-msg muted">Shipping calculated at order confirmation</span>
-                  )}
-                  {liveShippingError && <span className="pin-msg error">Shipping: {liveShippingError}</span>}
-                  {liveShipping.expectedDelivery && !liveShippingLoading && (
-                    <span className="pin-msg ok tiny">{liveShipping.expectedDelivery}</span>
-                  )}
-                </div>
-              )}
+              {/* ── Live shipping info (moved inline with pincode status) ─────────────────────────── */}
 
               {pinLookup.status === 'loading' && shippingSource !== 'bookmydocket' && <span className="pin-msg muted">Looking up pincode…</span>}
               {pinLookup.status === 'ok' && shippingSource !== 'bookmydocket' && (
@@ -574,9 +556,19 @@ export default function Checkout() {
               )}
 
               {shippingSource === 'bookmydocket' && pinInfo.state !== 'empty' && (
-                <span className={`pin-msg ${pinInfo.state === 'ok' ? 'ok' : 'error'}`}>
-                  {pinInfo.state === 'ok' ? '✓ Deliverable' : '✕ Not deliverable'}
-                </span>
+                <>
+                  <span className={`pin-msg ${pinInfo.state === 'ok' ? 'ok' : 'error'}`}>
+                    {pinInfo.state === 'ok' ? '✓ Deliverable' : '✕ Not deliverable'}
+                  </span>
+                  {liveShipping && !liveShippingLoading && (
+                    <span className="pin-msg ok">
+                      Shipping <strong>₹{liveShipping.shippingCost ?? '—'}</strong>
+                      {liveShipping.via ? ` <span className="tiny muted">· {liveShipping.via}</span>` : ''}
+                    </span>
+                  )}
+                  {liveShippingLoading && <span className="pin-msg muted">Calculating shipping…</span>}
+                  {liveShippingError && <span className="pin-msg error">Shipping: {liveShippingError}</span>}
+                </>
               )}
 
               {shippingSource !== 'bookmydocket' && pinInfo.state === 'ok' && <span className="pin-msg ok">✓ {pinInfo.label}</span>}
