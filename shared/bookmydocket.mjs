@@ -174,7 +174,7 @@ export async function checkServiceability(pincode, options = {}) {
       shippingCost: Math.round(Number(best.total)),
       courier: best.courier_name,
       serviceName: best.service_name,
-      estimatedDays: best.estimated_delivery_days,
+      estimatedDays: '5-7 Days', // Fixed delivery estimate
       rate: Number(best.rate),
       codCharges: Number(best.cod_charges),
       gst: Number(best.gst),
