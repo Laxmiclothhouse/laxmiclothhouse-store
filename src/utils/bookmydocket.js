@@ -8,12 +8,12 @@ export async function fetchBookMyDocketTrack(awb) {
   }
 }
 
-export async function bookBookMyDocketShipment(order) {
+export async function bookBookMyDocketShipment(order, settings = {}) {
   try {
     const res = await fetch('/api/bookmydocket?action=create-shipment', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order }),
+      body: JSON.stringify({ order, pickup: { storePincode: settings.storePincode } }),
     });
     const data = await res.json();
     return { ...data, http: res.status };

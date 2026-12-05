@@ -15,10 +15,12 @@ async function handleShipment(req, res) {
   const { order, pickup } = await readBody(req);
   if (!order?.id) return res.status(400).json({ error: 'order required' });
   if (!isConfigured()) return res.json({ ok: false, configured: false, error: 'BookMyDocket not connected' });
+  // Attach store pincode to order for pickup address
+  if (pickup?.storePincode) order.storePincode = pickup.storePincode;
   try {
     const result = await createShipment(order, pickup || {});
     if (!result.ok) return res.status(502).json({ ok: false, configured: true, error: result.error });
-    return res.json({ ok: true, configured: true, awb: result.awb, labelUrl: result.labelUrl });
+    return res.json({ ok: true, configured: true, awb: result.awb, labelUrl: result.labelUrl, courier: result.courier, serviceName: result.serviceName });
   } catch (err) { console.error('bookmydocket shipment error:', err); return res.status(500).json({ ok: false, error: err?.message || 'Failed' }); }
 }
 

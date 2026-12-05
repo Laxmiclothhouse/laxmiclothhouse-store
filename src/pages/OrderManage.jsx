@@ -247,7 +247,7 @@ export default function OrderManage() {
     if (dhlBusy) return;
     setDhlBusy(true);
     setDhlMsg('Booking pickup with BookMyDocket…');
-    const r = await bookBookMyDocketShipment(order);
+    const r = await bookBookMyDocketShipment(order, settings);
     setDhlBusy(false);
     if (!r.ok) {
       setDhlMsg(r.error || 'Booking failed.');

@@ -23,7 +23,7 @@ async function login() {
     });
     const raw = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: raw?.message || `HTTP ${res.status}` };
-    const token = raw?.token || raw?.access_token || raw?.data?.token || raw?.data?.access_token;
+    const token = raw?.data?.token || raw?.token || raw?.access_token || raw?.data?.access_token;
     if (!token) return { ok: false, error: 'No token in login response' };
     _token = token;
     _tokenAt = Date.now();
@@ -47,33 +47,67 @@ export async function createShipment(order, pickup = {}) {
   if (!isConfigured()) return { ok: false, error: 'BookMyDocket not configured' };
   const t = await getToken();
   if (!t) return { ok: false, error: 'BookMyDocket login failed' };
+
   const ship = order.shipping || {};
-  const items = (order.items || []).map((it) => `${it.name}${(it.colorName || it.color) ? ` (${it.colorName || it.color})` : ''} x${it.qty}`).join(', ');
   const pickupInfo = order.pickup || {};
-  const pickupAddress = {
-    name: pickupInfo.sellerName || order.storeName || 'Store',
-    phone: pickupInfo.phone || String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
-    address: pickupInfo.address || ship.address || '',
-    city: pickupInfo.city || ship.city || '',
-    state: pickupInfo.state || ship.state || '',
-    pincode: pickupInfo.pincode || String(ship.pincode || '').slice(0, 6),
+  const storePincode = order.storePincode || pickupInfo.pincode || String(ship.pincode || '').slice(0, 6);
+
+  // Build pickup address - use pickup_address_id if available, otherwise inline
+  let pickupAddressId = pickupInfo.pickupAddressId || order.pickupAddressId;
+  let pickupAddress = null;
+  if (!pickupAddressId) {
+    pickupAddress = {
+      name: pickupInfo.sellerName || order.storeName || 'Store',
+      phone: pickupInfo.phone || String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
+      address: pickupInfo.address || ship.address || '',
+      city: pickupInfo.city || ship.city || '',
+      state: pickupInfo.state || ship.state || '',
+      pincode: storePincode,
+      country: 'India',
+    };
+  }
+
+  // Build delivery address
+  const deliveryAddress = {
+    name: order.customer?.name || 'Customer',
+    phone: String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
+    email: order.customer?.email || '',
+    address: ship.address || '',
+    city: ship.city || '',
+    state: ship.state || '',
+    pincode: String(ship.pincode || '').slice(0, 6),
+    country: 'India',
   };
+
+  // Calculate weight in grams from items
+  const weightGrams = Math.max(1, (order.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0) * 500);
+
   const payload = {
     order_id: order.id,
     order_value: Number(order.total) || 0,
-    payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'COD' : 'Prepaid',
-    weight: Math.max(1, (order.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0) * 500 || 500),
-    pickup_address: pickupAddress,
-    delivery_address: {
-      name: order.customer?.name || 'Customer',
-      phone: String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
-      address: ship.address || '',
-      city: ship.city || '',
-      state: ship.state || '',
-      pincode: String(ship.pincode || '').slice(0, 6),
-    },
-    products: (order.items || []).map((it) => ({ name: it.name, quantity: Number(it.qty) || 1, price: Number(it.price) || 0 })),
+    payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
+    courier_name: order.courierName || undefined, // optional, let API auto-select
+    weight: weightGrams,
+    length: 15,
+    breadth: 10,
+    height: 5,
+    pickup_address_id: pickupAddressId || undefined,
+    pickup_address: pickupAddress || undefined,
+    delivery_address: deliveryAddress,
+    products: (order.items || []).map((it) => ({
+      name: it.name,
+      quantity: Number(it.qty) || 1,
+      price: Number(it.price) || 0,
+      sku: it.sku || it.id || undefined,
+      hsn: it.hsn || undefined,
+    })),
   };
+
+  // Remove undefined fields
+  Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
+  if (payload.pickup_address) Object.keys(payload.pickup_address).forEach((k) => payload.pickup_address[k] === undefined && delete payload.pickup_address[k]);
+  if (payload.delivery_address) Object.keys(payload.delivery_address).forEach((k) => payload.delivery_address[k] === undefined && delete payload.delivery_address[k]);
+
   try {
     console.log('[BookMyDocket] createShipment payload:', JSON.stringify(payload, null, 2));
     const res = await fetch(`${BASE}/api/v1/shipments/book`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
@@ -86,7 +120,7 @@ export async function createShipment(order, pickup = {}) {
     const awb = d.awb_number || '';
     const labelUrl = d.label_url || d.tracking_url || '';
     if (!awb) return { ok: false, error: 'No AWB in response', raw };
-    return { ok: true, awb: String(awb), labelUrl: String(labelUrl), courier: d.courier_name || '', raw };
+    return { ok: true, awb: String(awb), labelUrl: String(labelUrl), courier: d.courier_name || '', serviceName: d.service_name || '', status: d.status || '', raw };
   } catch (err) {
     console.error('[BookMyDocket] createShipment error:', err);
     return { ok: false, error: err.message || 'Network error' };
@@ -100,29 +134,57 @@ export async function trackByAwb(awb) {
   const t = await getToken();
   if (!t) return { ok: false, error: 'BookMyDocket login failed' };
   try {
-    const res = await fetch(`${BASE}/api/v1/shipments/track`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ awb: wbn }) });
+    const res = await fetch(`${BASE}/api/v1/shipments/track`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ awb_number: wbn }) });
     const raw = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: raw?.message || raw?.error || `HTTP ${res.status}` };
     const d = raw?.data || {};
     const status = d.current_status || d.status || '';
-    const scans = (d.scans || []).map((s) => ({ status: s.status || '', detail: s.activity || '', location: s.location || '', time: s.timestamp || '' }));
-    return { ok: true, awb: d.awb_number || wbn, status: String(status), storeStatus: mapToStoreStatus(status), scans, lastScan: scans[0] || null, expectedDelivery: null, trackingUrl: d.tracking_url || '' };
+    const scans = (d.timeline || []).map((s) => ({ status: s.status || '', detail: s.details || s.activity || '', location: s.location || '', time: s.timestamp || '' }));
+    return { ok: true, awb: d.awb_number || wbn, orderId: d.order_id || '', status: String(status), storeStatus: mapToStoreStatus(status), scans, lastScan: scans[0] || null, expectedDelivery: null, trackingUrl: d.tracking_url || '', courier: d.courier_name || '', origin: d.origin || {}, destination: d.destination || {}, raw };
   } catch (err) {
     return { ok: false, error: err.message || 'Network error' };
   }
 }
 
-export async function cancelShipment(awb) {
+export async function cancelShipment(awb, reason = 'Cancelled via API') {
   const wbn = String(awb || '').trim();
   if (!wbn) return { ok: false, error: 'awb required' };
   if (!isConfigured()) return { ok: false, error: 'BookMyDocket not configured', configured: false };
   const t = await getToken();
   if (!t) return { ok: false, error: 'BookMyDocket login failed' };
   try {
-    const res = await fetch(`${BASE}/api/v1/shipments/cancel`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ awb: wbn }) });
+    const res = await fetch(`${BASE}/api/v1/shipments/cancel`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ awb_number: wbn, reason }) });
     const raw = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: raw?.message || raw?.error || `HTTP ${res.status}` };
     return { ok: true, raw };
+  } catch (err) {
+    return { ok: false, error: err.message || 'Network error' };
+  }
+}
+
+export async function getPickupAddresses() {
+  if (!isConfigured()) return { ok: false, error: 'BookMyDocket not configured', configured: false };
+  const t = await getToken();
+  if (!t) return { ok: false, error: 'BookMyDocket login failed' };
+  try {
+    const res = await fetch(`${BASE}/api/v1/pickup-addresses/list`, { method: 'GET', headers: authHeaders() });
+    const raw = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: raw?.message || raw?.error || `HTTP ${res.status}` };
+    return { ok: true, addresses: raw?.data?.addresses || [], raw };
+  } catch (err) {
+    return { ok: false, error: err.message || 'Network error' };
+  }
+}
+
+export async function getWalletBalance() {
+  if (!isConfigured()) return { ok: false, error: 'BookMyDocket not configured', configured: false };
+  const t = await getToken();
+  if (!t) return { ok: false, error: 'BookMyDocket login failed' };
+  try {
+    const res = await fetch(`${BASE}/api/v1/wallet/balance`, { method: 'GET', headers: authHeaders() });
+    const raw = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: raw?.message || raw?.error || `HTTP ${res.status}` };
+    return { ok: true, balance: raw?.data?.balance || 0, isBookingAllowed: raw?.data?.is_booking_allowed || false, raw };
   } catch (err) {
     return { ok: false, error: err.message || 'Network error' };
   }
@@ -132,7 +194,8 @@ export function mapToStoreStatus(raw) {
   const s = String(raw || '').toLowerCase();
   if (s.includes('delivered')) return 'delivered';
   if (s.includes('cancel') || s.includes('rto')) return 'cancelled';
-  return 'shipped';
+  if (s.includes('manifest') || s.includes('pickup') || s.includes('transit') || s.includes('shipped')) return 'shipped';
+  return 'new';
 }
 
 export async function checkServiceability(pincode, options = {}) {
@@ -144,7 +207,7 @@ export async function checkServiceability(pincode, options = {}) {
   const payload = {
     pickup_pincode: options.pickupPincode || pin,
     delivery_pincode: pin,
-    weight: Math.round((options.weight || 0.5) * 1000), // convert kg to grams
+    weight: Math.round((options.weight || 0.5) * 1000),
     length: 15,
     breadth: 10,
     height: 5,
@@ -157,7 +220,6 @@ export async function checkServiceability(pincode, options = {}) {
     if (!res.ok) return { ok: false, serviceable: false, error: raw?.message || raw?.error || `HTTP ${res.status}` };
     const services = raw?.data?.available_services || [];
     if (services.length === 0) return { ok: true, serviceable: false, error: 'No courier service available for this route', raw };
-    // Pick service with best (lowest) delivery days, then by cost
     const parseDays = (s) => {
       const m = String(s.estimated_delivery_days || '').match(/(\d+)/);
       return m ? parseInt(m[1], 10) : 99;
@@ -174,7 +236,7 @@ export async function checkServiceability(pincode, options = {}) {
       shippingCost: Math.round(Number(best.total)),
       courier: best.courier_name,
       serviceName: best.service_name,
-      estimatedDays: '5-7 Days', // Fixed delivery estimate
+      estimatedDays: '5-7 Days',
       rate: Number(best.rate),
       codCharges: Number(best.cod_charges),
       gst: Number(best.gst),
