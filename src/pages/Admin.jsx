@@ -1472,6 +1472,10 @@ export default function Admin() {
             <label>Contact address
               <input value={s.contactAddress} onChange={setSField('contactAddress')} />
             </label>
+            <label>Store pincode (for pickup)
+              <input type="text" maxLength={6} pattern="\d{6}" value={s.storePincode || ''} onChange={setSField('storePincode')} placeholder="124507" />
+              <span className="muted tiny">6-digit pincode of your store/warehouse. Used as pickup pincode for BookMyDocket shipping rates.</span>
+            </label>
                         
             <label>Razorpay Key ID (payment gateway)
               <input value={s.razorpayKeyId || ''} onChange={setSField('razorpayKeyId')} placeholder="rzp_test_XXXX / rzp_live_XXXX" />

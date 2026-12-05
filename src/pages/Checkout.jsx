@@ -154,7 +154,7 @@ body: JSON.stringify({
             weightGrams: buyWeightGrams > 0 ? buyWeightGrams : 500,
             paymentMode: String(method || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
             orderValue: effSubtotal,
-            pickupPincode: pin,
+            pickupPincode: settings.storePincode || pin,
           }),
           signal: ctrl.signal,
         });

@@ -142,6 +142,7 @@ const DEFAULT_SETTINGS = {
   contactEmail: 'support@laxmiclothhouse.com',
   contactAddress:
     'Najafgarh Road, Near Balour More, Opp. Sector 9, Bahadurgarh — 124507',
+  storePincode: '124507',
   // Razorpay merchant key. Use a TEST key for the sandbox,
   // or your LIVE key for real payments. Managed in Admin → Settings.
   razorpayKeyId: 'rzp_test_TYAM6GyacLBRrL',
