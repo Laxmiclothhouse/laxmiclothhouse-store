@@ -452,8 +452,8 @@ title="Create the waybill via the BookMyDocket API"
               <button
                 type="button"
                 className="btn btn-sm btn-gold"
-                disabled={!tracking.trackingNo.trim()}
-                onClick={() => apply('shipped', { courier: tracking.courier.trim(), trackingNo: tracking.trackingNo.trim() })}
+                disabled={!String(tracking.trackingNo || '').trim()}
+                onClick={() => apply('shipped', { courier: String(tracking.courier || '').trim(), trackingNo: String(tracking.trackingNo || '').trim() })}
               >
                 ✓ Ship
               </button>
