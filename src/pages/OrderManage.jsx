@@ -62,8 +62,8 @@ export default function OrderManage() {
   // ── Cancel BookMyDocket shipment ─────────────────────────────
   const cancelBookMyDocket = async () => {
     if (!order?.trackingNo) return;
-    if (!window.confirm(`Cancel BookMyDocket shipment ${order.trackingNo} for order ${order.id}?\n\nThis will cancel the shipment with the courier and mark the order as cancelled.`)) return;
-    const reason = window.prompt('Reason for cancelling (required — the customer sees this):');
+    if (!window.confirm(`Cancel BookMyDocket shipment ${order.trackingNo} for order ${order.id}?\n\nThis will cancel the shipment with the courier. The order will return to "packed" status so you can book a new pickup.`)) return;
+    const reason = window.prompt('Reason for cancelling shipment (required — the customer sees this):');
     if (reason === null) return;
     if (!String(reason).trim()) {
       window.alert('A cancellation note is required.');
@@ -78,15 +78,16 @@ export default function OrderManage() {
         setDhlBusy(false);
         return;
       }
-      // Update order status to cancelled
-      updateOrderStatus(order.id, 'cancelled', 'Cancelled', {
-        note: `Shipment cancelled via BookMyDocket. AWB: ${order.trackingNo}. Reason: ${reason}`,
+      // Reset order to "packed" so admin can book a new pickup
+      // Do NOT mark order as cancelled - only the shipment is cancelled
+      updateOrderStatus(order.id, 'packed', 'Packed', {
+        note: `BookMyDocket shipment cancelled. AWB: ${order.trackingNo}. Reason: ${reason}. Ready for new booking.`,
         by: { uid: user.id, name: user.name || user.email, role: user.role },
       });
       // Clear tracking info so admin can re-book
       mergeDelhivery(order.id, { awb: '', labelUrl: '' });
       setTracking({ courier: '', trackingNo: '', open: false, labelUrl: '' });
-      setDhlMsg('Shipment cancelled. You can now book a new pickup.');
+      setDhlMsg('Shipment cancelled. Order is back to "packed" - you can book a new pickup.');
     } catch (err) {
       setDhlMsg(err.message || 'Cancellation failed.');
     } finally {
