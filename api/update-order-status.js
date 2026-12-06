@@ -13,7 +13,7 @@ const TRANSITIONS = {
   placed: ['confirmed', 'cancelled'],
   confirmed: ['packed', 'cancelled'],
   packed: ['shipped', 'cancelled'],
-  shipped: ['delivered'],
+  shipped: ['delivered', 'packed'],
   delivered: [],
   cancelled: [],
 };
