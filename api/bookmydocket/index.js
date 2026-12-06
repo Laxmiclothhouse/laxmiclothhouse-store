@@ -29,7 +29,7 @@ async function handleShipment(req, res) {
   try {
     const result = await createShipment(order, pickup || {});
     if (!result.ok) return res.status(502).json({ ok: false, configured: true, error: result.error });
-    return res.json({ ok: true, configured: true, awb: result.awb, labelUrl: result.labelUrl, courier: result.courier, serviceName: result.serviceName });
+    return res.json({ ok: true, configured: true, awb: result.awb, waybill: result.awb, labelUrl: result.labelUrl, courier: result.courier, serviceName: result.serviceName });
   } catch (err) { console.error('bookmydocket shipment error:', err); return res.status(500).json({ ok: false, error: err?.message || 'Failed' }); }
 }
 
