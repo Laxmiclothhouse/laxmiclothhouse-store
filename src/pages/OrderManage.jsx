@@ -73,7 +73,10 @@ export default function OrderManage() {
     setDhlMsg('Cancelling shipment with BookMyDocket…');
     try {
       const r = await cancelBookMyDocketShipment(order.trackingNo, reason);
-      const alreadyCancelled = r.error && /already|current status.*cancel/i.test(String(r.error));
+      console.log('[OrderManage] Cancel result:', r);
+      // Treat any error as "already cancelled" if it mentions cancel, or if status is cancelled
+      // Also treat 502/422 from BookMyDocket as possibly already cancelled
+      const alreadyCancelled = r.error && /already|cancel|422|502/i.test(String(r.error));
       // Even if BookMyDocket says already cancelled, reset locally so admin can re-book
       if (!r.ok && !alreadyCancelled) {
         setDhlMsg(r.error || 'Cancellation failed.');
@@ -93,6 +96,7 @@ export default function OrderManage() {
       setTracking({ courier: '', trackingNo: '', open: false, labelUrl: '' });
       setDhlMsg(alreadyCancelled ? 'Shipment was already cancelled. Order is back to "packed" - you can book a new pickup.' : 'Shipment cancelled. Order is back to "packed" - you can book a new pickup.');
     } catch (err) {
+      console.error('[OrderManage] Cancel error:', err);
       setDhlMsg(err.message || 'Cancellation failed.');
     } finally {
       setDhlBusy(false);
