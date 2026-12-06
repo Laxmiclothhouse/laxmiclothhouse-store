@@ -49,6 +49,7 @@ export async function createShipment(order, pickup = {}) {
   if (!t) return { ok: false, error: 'BookMyDocket login failed' };
 
   const ship = order.shipping || {};
+  const customer = order.customer || {};
   const pickupInfo = order.pickup || {};
   const storePincode = order.storePincode || pickupInfo.pincode || String(ship.pincode || '').slice(0, 6);
 
@@ -58,7 +59,7 @@ export async function createShipment(order, pickup = {}) {
   if (pickupAddressId) {
     pickupAddress = {
       name: pickupInfo.sellerName || order.storeName || 'Store',
-      phone: pickupInfo.phone || String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
+      phone: pickupInfo.phone || String(customer.phone || '').replace(/\D/g, '').slice(-10),
       address: pickupInfo.address || ship.address || '',
       city: pickupInfo.city || ship.city || '',
       state: pickupInfo.state || ship.state || '',
@@ -67,17 +68,37 @@ export async function createShipment(order, pickup = {}) {
     };
   }
 
-  // Build delivery address
+  // Build delivery address - ensure all required fields
   const deliveryAddress = {
-    name: order.customer?.name || 'Customer',
-    phone: String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
-    email: order.customer?.email || '',
+    name: customer.name || 'Customer',
+    phone: String(customer.phone || '').replace(/\D/g, '').slice(-10),
+    email: customer.email || '',
     address: ship.address || '',
     city: ship.city || '',
     state: ship.state || '',
     pincode: String(ship.pincode || '').slice(0, 6),
     country: 'India',
   };
+
+  // Validate required delivery address fields
+  if (!deliveryAddress.name || deliveryAddress.name === 'Customer') {
+    console.warn('[BookMyDocket] Missing customer name, using fallback');
+  }
+  if (!deliveryAddress.phone || deliveryAddress.phone.length < 10) {
+    console.warn('[BookMyDocket] Missing/invalid customer phone');
+  }
+  if (!deliveryAddress.address) {
+    console.warn('[BookMyDocket] Missing delivery address');
+  }
+  if (!deliveryAddress.city) {
+    console.warn('[BookMyDocket] Missing delivery city');
+  }
+  if (!deliveryAddress.state) {
+    console.warn('[BookMyDocket] Missing delivery state');
+  }
+  if (!deliveryAddress.pincode || deliveryAddress.pincode.length !== 6) {
+    console.warn('[BookMyDocket] Missing/invalid delivery pincode');
+  }
 
   // Calculate weight in grams from items
   const weightGrams = Math.max(1, (order.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0) * 500);
