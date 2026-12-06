@@ -73,7 +73,9 @@ export default function OrderManage() {
     setDhlMsg('Cancelling shipment with BookMyDocket…');
     try {
       const r = await cancelBookMyDocketShipment(order.trackingNo, reason);
-      if (!r.ok) {
+      const alreadyCancelled = r.error && /already|current status.*cancel/i.test(String(r.error));
+      // Even if BookMyDocket says already cancelled, reset locally so admin can re-book
+      if (!r.ok && !alreadyCancelled) {
         setDhlMsg(r.error || 'Cancellation failed.');
         setDhlBusy(false);
         return;
@@ -87,7 +89,7 @@ export default function OrderManage() {
       // Clear tracking info so admin can re-book
       mergeDelhivery(order.id, { awb: '', labelUrl: '' });
       setTracking({ courier: '', trackingNo: '', open: false, labelUrl: '' });
-      setDhlMsg('Shipment cancelled. Order is back to "packed" - you can book a new pickup.');
+      setDhlMsg(alreadyCancelled ? 'Shipment was already cancelled. Order is back to "packed" - you can book a new pickup.' : 'Shipment cancelled. Order is back to "packed" - you can book a new pickup.');
     } catch (err) {
       setDhlMsg(err.message || 'Cancellation failed.');
     } finally {
@@ -305,7 +307,7 @@ export default function OrderManage() {
     if (r.labelUrl) window.open(r.labelUrl, '_blank', 'noopener');
   };
 
-  // Pull live scans and offer to apply Delhivery's terminal statuses.
+// Pull live scans and offer to apply Delhivery's terminal statuses.
   const syncTracking = async () => {
     if (!order?.trackingNo || dhlBusy) return;
     setDhlBusy(true);
@@ -324,13 +326,22 @@ export default function OrderManage() {
       expectedDelivery: t.expectedDelivery || null,
     });
     setDhlMsg(`Courier status: ${t.status}`);
-if ((t.storeStatus === 'delivered') && t.storeStatus !== order.status) {
-        const label = 'Delivered';
-        updateOrderStatus(order.id, t.storeStatus, label, {
-          note: `Auto-synced from BookMyDocket: ${t.status}`,
-          by: { uid: user.id, name: user.name || user.email, role: user.role },
-        });
-      }
+    // Handle cancelled shipment from BookMyDocket - reset to packed for re-booking
+    if (t.storeStatus === 'cancelled' && order.status !== 'cancelled') {
+      updateOrderStatus(order.id, 'packed', 'Packed', {
+        note: `BookMyDocket shipment cancelled (synced). AWB: ${t.awb || order.trackingNo}. Ready for new booking.`,
+        by: { uid: user.id, name: user.name || user.email, role: user.role },
+      });
+      mergeDelhivery(order.id, { awb: '', labelUrl: '' });
+      setTracking({ courier: '', trackingNo: '', open: false, labelUrl: '' });
+      setDhlMsg('Shipment was cancelled on BookMyDocket. Order reset to "packed" - you can book a new pickup.');
+    } else if ((t.storeStatus === 'delivered') && t.storeStatus !== order.status) {
+      const label = 'Delivered';
+      updateOrderStatus(order.id, t.storeStatus, label, {
+        note: `Auto-synced from BookMyDocket: ${t.status}`,
+        by: { uid: user.id, name: user.name || user.email, role: user.role },
+      });
+    }
     setDhlBusy(false);
   };
 
