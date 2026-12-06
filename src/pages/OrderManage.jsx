@@ -85,6 +85,8 @@ export default function OrderManage() {
       updateOrderStatus(order.id, 'packed', 'Packed', {
         note: `BookMyDocket shipment cancelled. AWB: ${order.trackingNo}. Reason: ${reason}. Ready for new booking.`,
         by: { uid: user.id, name: user.name || user.email, role: user.role },
+        trackingNo: '',
+        courier: '',
       });
       // Clear tracking info so admin can re-book
       mergeDelhivery(order.id, { awb: '', labelUrl: '' });
@@ -335,6 +337,8 @@ export default function OrderManage() {
       updateOrderStatus(order.id, 'packed', 'Packed', {
         note: `BookMyDocket shipment cancelled (synced). AWB: ${t.awb || order.trackingNo}. Ready for new booking.`,
         by: { uid: user.id, name: user.name || user.email, role: user.role },
+        trackingNo: '',
+        courier: '',
       });
       mergeDelhivery(order.id, { awb: '', labelUrl: '' });
       setTracking({ courier: '', trackingNo: '', open: false, labelUrl: '' });
