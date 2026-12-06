@@ -92,7 +92,7 @@ p { margin: 0 0 .8em; }
   opacity: 1;
   transform: translateY(0);
 }
-.linklike { background: none; border: none; color: var(--brand); padding: 0; cursor: pointer; font-size: .88rem; text-decoration: underline; }
+.linklike { background: none; border: none; color: var(--brand); padding: 0; cursor: pointer; font-size: .88rem; text-decoration: underline; font-weight: 700; font-style: normal; }
 .icon-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--ink); }
 
 /* ── Top strip + Navbar ─────────────────── */
@@ -2012,7 +2012,7 @@ p { margin: 0 0 .8em; }
 .order-hero-top { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
 .order-hero-id { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .order-eyebrow { margin: 0; letter-spacing: .8px; text-transform: uppercase; font-weight: 600; color: var(--brand); }
-.order-hero-number { font-size: 2rem; margin: 0; color: var(--brand); word-break: break-word; }
+.order-hero-number { font-size: 2rem; margin: 0; color: var(--brand); word-break: break-word; font-weight: 700; font-style: normal; }
 .order-hero-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 .order-hero-total { text-align: right; display: flex; flex-direction: column; gap: 2px; min-width: 150px; align-items: flex-end; }
 .order-hero-total strong { font-size: 1.7rem; color: var(--ink); line-height: 1.1; }
