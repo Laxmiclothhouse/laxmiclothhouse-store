@@ -53,6 +53,11 @@ export async function createShipment(order, pickup = {}) {
   const pickupInfo = order.pickup || {};
   const storePincode = order.storePincode || pickupInfo.pincode || String(ship.pincode || '').slice(0, 6);
 
+  // Debug log
+  console.log('[BookMyDocket] Order keys:', Object.keys(order));
+  console.log('[BookMyDocket] Customer:', customer);
+  console.log('[BookMyDocket] Shipping:', ship);
+
   // Build pickup address - only use if we have a specific pickupAddressId
   let pickupAddressId = pickupInfo.pickupAddressId || order.pickupAddressId;
   let pickupAddress = null;
