@@ -466,7 +466,9 @@ export default function OrderManage() {
                 <span className="muted">— (order is {meta.label.toLowerCase()})</span>
               ) : (
                 nexts.map((t) =>
-                  t === 'shipped' ? (
+                  t === 'shipped' && order.status === 'packed' ? (
+                    <span className="muted" style={{ marginLeft: 8 }}>Use "Book BookMyDocket pickup" to auto-create waybill & mark shipped</span>
+                  ) : t === 'shipped' ? (
                     <button
                       key={t}
                       type="button"
