@@ -258,8 +258,12 @@ export default function OrderManage() {
     if (!isBookMyDocketOrder(order) || !scansStale(order)) return undefined;
     let cancelled = false;
     (async () => {
+      // Re-check conditions before making API call
+      if (cancelled || !order.trackingNo || order.status !== 'shipped') return;
       const t = await fetchBookMyDocketTrack(order.trackingNo);
       if (cancelled || !t.ok) return;
+      // Verify order still matches before merging
+      if (order.status !== 'shipped' || !order.trackingNo) return;
       mergeDelhivery(order.id, {
         awb: t.awb || order.trackingNo,
         status: t.status,
@@ -278,7 +282,7 @@ export default function OrderManage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order?.id, order?.status, order?.delhivery?.lastSyncedAt, isStaff]);
+  }, [order?.id, order?.status, order?.trackingNo, order?.delhivery?.lastSyncedAt, isStaff]);
 
   // Create the waybill via the BookMyDocket API and auto-mark as shipped.
   const bookPickup = async () => {
