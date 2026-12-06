@@ -5,7 +5,7 @@ import { useData } from '../context/DataContext.jsx';
 import { formatINR, formatDateTime } from '../utils/format.js';
 import { invoicePdfUrl, downloadInvoicePdf, printInvoicePdf } from '../utils/invoicePdf.js';
 import { FLOW, statusMeta, payMeta, nextStatuses, flowStepIndex, ROLE_LABELS, REQUIRED_FIELDS, refundState } from '../orderFlow.js';
-import { bookBookMyDocketShipment, fetchBookMyDocketTrack, isBookMyDocketOrder, scansStale } from '../utils/bookmydocket.js';
+import { bookBookMyDocketShipment, fetchBookMyDocketTrack, cancelBookMyDocketShipment, isBookMyDocketOrder, scansStale } from '../utils/bookmydocket.js';
 import PdfViewer from '../components/PdfViewer.jsx';
 
 export default function OrderManage() {
@@ -57,6 +57,41 @@ export default function OrderManage() {
       by: { uid: user.id, name: user.name || user.email, role: user.role },
     });
     setTracking({ courier: '', trackingNo: '', open: false });
+  };
+
+  // ── Cancel BookMyDocket shipment ─────────────────────────────
+  const cancelBookMyDocket = async () => {
+    if (!order?.trackingNo) return;
+    if (!window.confirm(`Cancel BookMyDocket shipment ${order.trackingNo} for order ${order.id}?\n\nThis will cancel the shipment with the courier and mark the order as cancelled.`)) return;
+    const reason = window.prompt('Reason for cancelling (required — the customer sees this):');
+    if (reason === null) return;
+    if (!String(reason).trim()) {
+      window.alert('A cancellation note is required.');
+      return;
+    }
+    setDhlBusy(true);
+    setDhlMsg('Cancelling shipment with BookMyDocket…');
+    try {
+      const r = await cancelBookMyDocketShipment(order.trackingNo, reason);
+      if (!r.ok) {
+        setDhlMsg(r.error || 'Cancellation failed.');
+        setDhlBusy(false);
+        return;
+      }
+      // Update order status to cancelled
+      updateOrderStatus(order.id, 'cancelled', 'Cancelled', {
+        note: `Shipment cancelled via BookMyDocket. AWB: ${order.trackingNo}. Reason: ${reason}`,
+        by: { uid: user.id, name: user.name || user.email, role: user.role },
+      });
+      // Clear tracking info so admin can re-book
+      mergeDelhivery(order.id, { awb: '', labelUrl: '' });
+      setTracking({ courier: '', trackingNo: '', open: false, labelUrl: '' });
+      setDhlMsg('Shipment cancelled. You can now book a new pickup.');
+    } catch (err) {
+      setDhlMsg(err.message || 'Cancellation failed.');
+    } finally {
+      setDhlBusy(false);
+    }
   };
 
   // ── Razorpay refund (admin action) ─────────────────────────
@@ -429,15 +464,26 @@ if ((t.storeStatus === 'delivered') && t.storeStatus !== order.status) {
                   )
                 )
               )}
-              {order.status === 'packed' && (
+{order.status === 'packed' && (
                 <button
                   type="button"
                   className="chip"
                   onClick={bookPickup}
                   disabled={dhlBusy}
-title="Create the waybill via the BookMyDocket API"
-                  >
+                  title="Create the waybill via the BookMyDocket API"
+                >
                   🚚 Book BookMyDocket pickup
+                </button>
+              )}
+              {order.status === 'shipped' && isBookMyDocketOrder(order) && order.trackingNo && (
+                <button
+                  type="button"
+                  className="chip danger"
+                  onClick={cancelBookMyDocket}
+                  disabled={dhlBusy}
+                  title="Cancel the BookMyDocket shipment and allow re-booking"
+                >
+                  🗑 Cancel BookMyDocket Shipment
                 </button>
               )}
             </div>

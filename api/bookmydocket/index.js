@@ -1,5 +1,5 @@
 // api/bookmydocket/index.js
-import { createShipment, trackByAwb, isConfigured, mapToStoreStatus } from '../../shared/bookmydocket.mjs';
+import { createShipment, trackByAwb, cancelShipment, isConfigured, mapToStoreStatus } from '../../shared/bookmydocket.mjs';
 import { getOrdersDoc, patchOrdersDoc } from '../../shared/firestoreRest.mjs';
 
 const readBody = async (req) => {
@@ -31,6 +31,17 @@ async function handleShipment(req, res) {
     if (!result.ok) return res.status(502).json({ ok: false, configured: true, error: result.error });
     return res.json({ ok: true, configured: true, awb: result.awb, waybill: result.awb, labelUrl: result.labelUrl, courier: result.courier, serviceName: result.serviceName });
   } catch (err) { console.error('bookmydocket shipment error:', err); return res.status(500).json({ ok: false, error: err?.message || 'Failed' }); }
+}
+
+async function handleCancel(req, res) {
+  const { awb, reason } = await readBody(req);
+  if (!awb) return res.status(400).json({ ok: false, error: 'awb required' });
+  if (!isConfigured()) return res.json({ ok: false, configured: false, error: 'BookMyDocket not connected' });
+  try {
+    const result = await cancelShipment(awb, reason || 'Cancelled by admin');
+    if (!result.ok) return res.status(502).json({ ok: false, configured: true, error: result.error });
+    return res.json({ ok: true, configured: true, ...result });
+  } catch (err) { console.error('bookmydocket cancel error:', err); return res.status(500).json({ ok: false, error: err?.message || 'Failed' }); }
 }
 
 async function handleTrack(req, res) {
@@ -78,6 +89,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   switch (action) {
     case 'create-shipment': return handleShipment(req, res);
+    case 'cancel-shipment': return handleCancel(req, res);
     case 'webhook': return handleWebhook(req, res);
     default: return res.status(400).json({ error: 'Unknown action' });
   }
