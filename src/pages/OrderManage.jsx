@@ -242,7 +242,7 @@ export default function OrderManage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order?.id, order?.status, order?.delhivery?.lastSyncedAt, isStaff]);
 
-  // Create the waybill via the Delhivery API and pre-fill the ship form.
+  // Create the waybill via the BookMyDocket API and auto-mark as shipped.
   const bookPickup = async () => {
     if (dhlBusy) return;
     setDhlBusy(true);
@@ -253,8 +253,15 @@ export default function OrderManage() {
       setDhlMsg(r.error || 'Booking failed.');
       return;
     }
-    setDhlMsg(`Waybill ${r.waybill} created${r.demo ? ' (DEMO MODE — simulated BookMyDocket, no real shipment)' : ''}. Confirm "Ship" below.`);
+    setDhlMsg(`Waybill ${r.waybill} created. Marking as shipped…`);
     mergeDelhivery(order.id, { awb: r.waybill, labelUrl: r.labelUrl || '' });
+    // Auto-update status to shipped with tracking info
+    updateOrderStatus(order.id, 'shipped', 'Shipped', {
+      trackingNo: r.waybill,
+      courier: 'BookMyDocket',
+      note: `Shipment booked via BookMyDocket. AWB: ${r.waybill}`,
+      by: { uid: user.id, name: user.name || user.email, role: user.role },
+    });
     setTracking({ courier: 'BookMyDocket', trackingNo: r.waybill, open: true, labelUrl: r.labelUrl || '' });
     if (r.labelUrl) window.open(r.labelUrl, '_blank', 'noopener');
   };
