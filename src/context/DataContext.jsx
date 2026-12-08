@@ -653,7 +653,7 @@ export function DataProvider({ children }) {
     const prevOrder = orders.find((o) => o.id === id);
     if (!prevOrder) return;
     const prevStatus = prevOrder.status;
-    changed = {
+    const changed = {
       ...prevOrder,
       status,
       refundInfo: opts.refundInfo !== undefined ? opts.refundInfo : prevOrder.refundInfo,
