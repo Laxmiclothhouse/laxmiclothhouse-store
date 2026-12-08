@@ -108,6 +108,7 @@ export async function createShipment(order, pickup = {}) {
     length: 15,
     breadth: 10,
     height: 5,
+    courier_name: order.preferredCourier || undefined,
     pickup_address_id: pickupAddressId || undefined,
     pickup_address: pickupAddress || undefined,
     delivery_address: deliveryAddress,

@@ -1424,6 +1424,10 @@ export default function Admin() {
              <label>Pickup pincode
                <input type="text" maxLength={6} pattern="\d{6}" value={s.pickupPincode || ''} onChange={setSField('pickupPincode')} placeholder="131001" />
              </label>
+             <label>Preferred courier (BookMyDocket)
+               <input value={s.preferredCourier || ''} onChange={setSField('preferredCourier')} placeholder="DELHIVERY" />
+               <span className="muted tiny">Courier name to prefer when booking (e.g. DELHIVERY). Leave blank for auto-selection.</span>
+             </label>
              {savedMsg && <p className="ok">{savedMsg}</p>}
              <button className="btn btn-gold" type="submit">Save pickup details</button>
            </form>

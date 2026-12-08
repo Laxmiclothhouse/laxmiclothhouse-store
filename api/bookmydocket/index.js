@@ -29,6 +29,10 @@ async function handleShipment(req, res) {
       pincode: pickup.pickupPincode || pickup.storePincode || '',
     };
   }
+  // Attach preferred courier
+  if (pickup?.preferredCourier) {
+    order.preferredCourier = pickup.preferredCourier;
+  }
   try {
     const result = await createShipment(order, pickup || {});
     if (!result.ok) return res.status(502).json({ ok: false, configured: true, error: result.error });
