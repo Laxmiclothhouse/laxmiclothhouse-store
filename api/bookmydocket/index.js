@@ -27,17 +27,7 @@ async function handleShipment(req, res) {
       city: pickup.pickupCity || '',
       state: pickup.pickupState || '',
       pincode: pickup.pickupPincode || pickup.storePincode || '',
-      pickupAddressId: order.pickupAddressId,
     };
-  }
-  // If no pickup address ID on order, try to fetch and use default
-  if (!order.pickupAddressId) {
-    const pickupResult = await import('../../shared/bookmydocket.mjs').then(m => m.getPickupAddresses());
-    if (pickupResult.ok && pickupResult.addresses?.length > 0) {
-      const defaultAddr = pickupResult.addresses.find(a => a.is_default) || pickupResult.addresses[0];
-      order.pickupAddressId = defaultAddr.id;
-      console.log('[BookMyDocket] Using pickup address:', defaultAddr.id);
-    }
   }
   try {
     const result = await createShipment(order, pickup || {});
