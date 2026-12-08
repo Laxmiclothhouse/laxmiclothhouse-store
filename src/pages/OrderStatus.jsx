@@ -499,14 +499,6 @@ export default function OrderStatus() {
                        <strong>{order.delhivery.expectedDelivery}</strong>
                      </div>
                    )}
-                   <a
-                     className="btn btn-sm btn-gold track-external"
-                     href={`https://www.bookmydocket.com/track/${order.trackingNo}`}
-                     target="_blank"
-                     rel="noopener noreferrer"
-                   >
-                     📍 Track shipment
-                   </a>
                  </div>
               ) : (
                 <p className="muted tiny">Tracking number will be added once the order is shipped.</p>
