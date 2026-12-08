@@ -651,24 +651,26 @@ export function DataProvider({ children }) {
       : null;
     let prevStatus = null;
     let changed = null;
-    const next = orders.map((o) => {
-      if (o.id !== id) return o;
-      prevStatus = o.status;
-      changed = {
-        ...o,
-        status,
-        refundInfo: opts.refundInfo !== undefined ? opts.refundInfo : o.refundInfo,
-        trackingNo: opts.trackingNo !== undefined ? opts.trackingNo : o.trackingNo,
-        courier: opts.courier !== undefined ? opts.courier : o.courier,
-        statusHistory: [
-          ...(o.statusHistory || []),
-          { status, label: label || status, by, note: opts.note || '', at },
-        ],
-      };
-      return changed;
+    setOrders((prev) => {
+      const next = prev.map((o) => {
+        if (o.id !== id) return o;
+        prevStatus = o.status;
+        changed = {
+          ...o,
+          status,
+          refundInfo: opts.refundInfo !== undefined ? opts.refundInfo : o.refundInfo,
+          trackingNo: opts.trackingNo !== undefined ? opts.trackingNo : o.trackingNo,
+          courier: opts.courier !== undefined ? opts.courier : o.courier,
+          statusHistory: [
+            ...(o.statusHistory || []),
+            { status, label: label || status, by, note: opts.note || '', at },
+          ],
+        };
+        return changed;
+      });
+      db.saveOrders(next);
+      return next;
     });
-    setOrders(next);
-    db.saveOrders(next);
 
     if (changed) {
       // Restock the pieces when an order is cancelled (only on the first transition).
@@ -743,20 +745,22 @@ export function DataProvider({ children }) {
   // WITHOUT touching statusHistory — used by the tracking auto-sync.
   const mergeDelhivery = (orderId, delhiveryPatch) => {
     const at = new Date().toISOString();
-    const next = orders.map((o) => {
-      if (o.id !== orderId) return o;
-      return {
-        ...o,
-        courier: o.courier || 'Delhivery',
-        delhivery: {
-          ...(o.delhivery || {}),
-          ...delhiveryPatch,
-          lastSyncedAt: delhiveryPatch.lastSyncedAt || at,
-        },
-      };
+    setOrders((prev) => {
+      const next = prev.map((o) => {
+        if (o.id !== orderId) return o;
+        return {
+          ...o,
+          courier: o.courier || 'Delhivery',
+          delhivery: {
+            ...(o.delhivery || {}),
+            ...delhiveryPatch,
+            lastSyncedAt: delhiveryPatch.lastSyncedAt || at,
+          },
+        };
+      });
+      db.saveOrders(next);
+      return next;
     });
-    setOrders(next);
-    db.saveOrders(next);
   };
 
 const resolveRefund = (orderId, patch = {}) => {
