@@ -1411,6 +1411,7 @@ export default function Admin() {
              </div>
              <label>Pickup address
                <input value={s.pickupAddress || ''} onChange={setSField('pickupAddress')} placeholder="119/20, GALI NO 4, NEAR SHIV MANDIR, PATEL NAGAR" />
+               <span className="muted tiny">Full pickup address (used for BookMyDocket shipment)</span>
              </label>
              <div className="grid2">
                <label>Pickup city
@@ -1513,7 +1514,11 @@ export default function Admin() {
             <label>Contact address
               <input value={s.contactAddress} onChange={setSField('contactAddress')} />
             </label>
-            <label>Store pincode (for pickup)
+             <label>Pickup full address (for BookMyDocket)
+               <input value={s.pickupAddress || ''} onChange={setSField('pickupAddress')} placeholder="119/20, GALI NO 4, NEAR SHIV MANDIR, PATEL NAGAR, SONIPAT, HARYANA" />
+               <span className="muted tiny">Full pickup address sent to BookMyDocket when booking a shipment.</span>
+             </label>
+             <label>Store pincode (for pickup)
               <input type="text" maxLength={6} pattern="\d{6}" value={s.storePincode || ''} onChange={setSField('storePincode')} placeholder="124507" />
               <span className="muted tiny">6-digit pincode of your store/warehouse. Used as pickup pincode for BookMyDocket shipping rates.</span>
             </label>
