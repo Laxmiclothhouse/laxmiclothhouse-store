@@ -564,8 +564,8 @@ export default function OrderManage() {
           {stepIdx >= 0 && (
             <div className="timeline order-timeline" style={{ marginTop: 16 }}>
               {FLOW.map((t, i) => (
-                <div key={t.status} className={`tl-step ${i < stepIdx ? 'done' : i === stepIdx ? 'current' : ''}`}>
-                  <div className="tl-dot">{i < stepIdx ? '✓' : i + 1}</div>
+                <div key={t.status} className={`tl-step ${i <= stepIdx ? 'done' : ''}`}>
+                  <div className="tl-dot">{i <= stepIdx ? '✓' : i + 1}</div>
                   <strong>{t.label}</strong>
                 </div>
               ))}
