@@ -50,8 +50,8 @@ export async function createShipment(order, pickup = {}) {
 
   // Build pickup address from order pickup details (set by admin)
   const pickupInfo = order.pickup || {};
-  const ship = order.shipping || {};
-  const storePincode = order.storePincode || pickupInfo.pincode || String(ship.pincode || '').slice(0, 6);
+  const orderShipping = order.shipping || {};
+  const storePincode = order.storePincode || pickupInfo.pincode || String(orderShipping.pincode || '').slice(0, 6);
   const pickupAddress = {
     name: pickupInfo.sellerName || order.storeName || 'Store',
     phone: String(pickupInfo.phone || '').replace(/\D/g, '').slice(-10) || String((order.customer || {}).phone || '').replace(/\D/g, '').slice(-10),
