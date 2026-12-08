@@ -462,10 +462,17 @@ export default function OrderStatus() {
                 <div><span>Total</span><span>{formatINR(order.total)}</span></div>
               </div>
             </div>
-            <div className="card-box inner">
-              <h3>Payment</h3>
-              <p><strong>{order.payment.mode}</strong></p>
-            </div>
+             <div className="card-box inner">
+               <h3>Payment</h3>
+               <p><strong>{order.payment?.mode}</strong></p>
+               {order.payment?.gateway && <p className="muted tiny">{order.payment.gateway}</p>}
+               {order.payment?.ref && <p className="muted tiny">Ref: {order.payment.ref}</p>}
+               <div className="sum-lines" style={{ marginTop: 8 }}>
+                 <div><span>Subtotal</span><span>{formatINR(order.subtotal)}</span></div>
+                 <div><span>Shipping</span><span>{order.shippingFee > 0 ? formatINR(order.shippingFee) : 'FREE'}</span></div>
+                 <div><span>Total</span><span>{formatINR(order.total)}</span></div>
+               </div>
+             </div>
 
             {/* ── Shipping details ── */}
             <div className="card-box inner">
