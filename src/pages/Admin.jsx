@@ -1430,15 +1430,12 @@ export default function Admin() {
          </section>
        )}
 
-       {tab === 'settings' && (
-         <section className="card-box">
-           <h2>Store settings</h2>
-           <p className="muted">These changes are applied across the site instantly.</p>
-           <form onSubmit={saveSettings} className="form settings-form">
-          <h2>Store settings</h2>
-          <p className="muted">These changes are applied across the site instantly.</p>
-          <form onSubmit={saveSettings} className="form settings-form">
-                        <div className="grid2">
+        {tab === 'settings' && (
+          <section className="card-box">
+            <h2>Store settings</h2>
+            <p className="muted">These changes are applied across the site instantly.</p>
+            <form onSubmit={saveSettings} className="form settings-form">
+              <div className="grid2">
               <label>Store name
                 <input value={s.storeName} onChange={setSField('storeName')} />
               </label>
