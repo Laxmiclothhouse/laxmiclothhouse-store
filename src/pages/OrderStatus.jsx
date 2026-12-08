@@ -496,22 +496,10 @@ export default function OrderStatus() {
               ) : (
                 <p className="muted tiny">Tracking number will be added once the order is shipped.</p>
               )}
-            </div>
-          </div>
+           </div>
+           </div>
 
-          <div className="share-whatsapp">
-            <a
-              className="btn btn-sm btn-whatsapp"
-              href={whatsappShareLink(null, `Hi! Check my order status: Order ${order.id} from Laxmiclothhouse Suit Collection. Track here: ${window.location.origin}/#/track?order=${order.id}`)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              📱 Share on WhatsApp
-            </a>
-            <p className="muted tiny">Forward your order link to family or friends</p>
-          </div>
-
-          {order.status === 'refunded' ? (
+           {order.status === 'refunded' ? (
             <div className="cancel-box cant">
               <h3>Order Amount Refunded</h3>
               <p><strong>Refund status:</strong> <span className="refund-state refunded">Amount Refunded</span></p>
