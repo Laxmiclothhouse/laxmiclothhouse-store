@@ -101,7 +101,7 @@ export async function createShipment(order, pickup = {}) {
   const weightGrams = Math.max(1, (order.items || []).reduce((s, it) => s + (Number(it.qty) || 1), 0) * 500);
 
   const payload = {
-    order_id: order.id,
+    order_id: `${order.id}-${Date.now()}`,
     order_value: Number(order.total) || 0,
     payment_mode: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
     payment_type: String(order.payment?.mode || '').toLowerCase() === 'cod' ? 'cod' : 'prepaid',
