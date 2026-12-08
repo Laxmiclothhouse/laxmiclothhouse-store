@@ -486,22 +486,13 @@ export default function OrderStatus() {
                     <span className="muted tiny">Tracking number</span>
                     <strong className="track-no">{order.trackingNo}</strong>
                   </div>
-                  {order.delhivery?.expectedDelivery && (
-                    <div className="ship-track-row">
-                      <span className="muted tiny">Expected delivery</span>
-                      <strong>{order.delhivery.expectedDelivery}</strong>
-                    </div>
-                  )}
-                  <a
-                    className="btn btn-sm btn-gold track-external"
-                    href={`https://www.bookmydocket.com/track/${order.trackingNo}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    📍 Track on Delhivery
-                  </a>
-                  <p className="muted tiny track-hint">See live location on Delhivery's website</p>
-                </div>
+                   {order.delhivery?.expectedDelivery && (
+                     <div className="ship-track-row">
+                       <span className="muted tiny">Expected delivery</span>
+                       <strong>{order.delhivery.expectedDelivery}</strong>
+                     </div>
+                   )}
+                 </div>
               ) : (
                 <p className="muted tiny">Tracking number will be added once the order is shipped.</p>
               )}
