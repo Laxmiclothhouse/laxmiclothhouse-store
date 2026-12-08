@@ -652,7 +652,7 @@ export function DataProvider({ children }) {
     // Find the order first to get prevStatus and build changed
     const prevOrder = orders.find((o) => o.id === id);
     if (!prevOrder) return;
-    prevStatus = prevOrder.status;
+    const prevStatus = prevOrder.status;
     changed = {
       ...prevOrder,
       status,
