@@ -287,7 +287,7 @@ export default function Admin() {
     try {
       const saved = localStorage.getItem('admin_tab');
       const allowed = isAdmin
-        ? ['products', 'orders', 'settings', 'coupons', 'payments', 'sales', 'alerts', 'staff', 'pdfs', 'notifications']
+        ? ['products', 'orders', 'settings', 'coupons', 'payments', 'sales', 'alerts', 'staff', 'pdfs', 'notifications', 'pickup']
         : ['orders'];
       if (saved && allowed.includes(saved)) return saved;
     } catch {}
@@ -731,6 +731,11 @@ export default function Admin() {
         {isAdmin && (
           <button className={tab === 'settings' ? 'chip active' : 'chip'} onClick={() => setTab('settings')}>
             Settings
+          </button>
+        )}
+        {isAdmin && (
+          <button className={tab === 'pickup' ? 'chip active' : 'chip'} onClick={() => setTab('pickup')}>
+            Pickup
           </button>
         )}
         {isAdmin && (
@@ -1391,8 +1396,44 @@ export default function Admin() {
         />
       )}
 
-      {tab === 'settings' && (
-        <section className="card-box">
+       {tab === 'pickup' && (
+         <section className="card-box">
+           <h2>Pickup details</h2>
+           <p className="muted">These details are sent to BookMyDocket as the pickup address when booking a shipment.</p>
+           <form onSubmit={saveSettings} className="form settings-form">
+             <div className="grid2">
+               <label>Pickup name
+                 <input value={s.pickupName || ''} onChange={setSField('pickupName')} placeholder="LAXMI CLOTH HOUSE" />
+               </label>
+               <label>Pickup phone
+                 <input value={s.pickupPhone || ''} onChange={setSField('pickupPhone')} placeholder="9876543210" />
+               </label>
+             </div>
+             <label>Pickup address
+               <input value={s.pickupAddress || ''} onChange={setSField('pickupAddress')} placeholder="119/20, GALI NO 4, NEAR SHIV MANDIR, PATEL NAGAR" />
+             </label>
+             <div className="grid2">
+               <label>Pickup city
+                 <input value={s.pickupCity || ''} onChange={setSField('pickupCity')} placeholder="SONIPAT" />
+               </label>
+               <label>Pickup state
+                 <input value={s.pickupState || ''} onChange={setSField('pickupState')} placeholder="HARYANA" />
+               </label>
+             </div>
+             <label>Pickup pincode
+               <input type="text" maxLength={6} pattern="\d{6}" value={s.pickupPincode || ''} onChange={setSField('pickupPincode')} placeholder="131001" />
+             </label>
+             {savedMsg && <p className="ok">{savedMsg}</p>}
+             <button className="btn btn-gold" type="submit">Save pickup details</button>
+           </form>
+         </section>
+       )}
+
+       {tab === 'settings' && (
+         <section className="card-box">
+           <h2>Store settings</h2>
+           <p className="muted">These changes are applied across the site instantly.</p>
+           <form onSubmit={saveSettings} className="form settings-form">
           <h2>Store settings</h2>
           <p className="muted">These changes are applied across the site instantly.</p>
           <form onSubmit={saveSettings} className="form settings-form">

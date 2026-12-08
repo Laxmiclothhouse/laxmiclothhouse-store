@@ -17,6 +17,8 @@ async function handleShipment(req, res) {
   if (!isConfigured()) return res.json({ ok: false, configured: false, error: 'BookMyDocket not connected' });
   // Attach store pincode to order for pickup address
   if (pickup?.storePincode) order.storePincode = pickup.storePincode;
+  // Attach pickup details from admin settings
+  if (pickup?.pickupName) order.pickup = { ...(order.pickup || {}), sellerName: pickup.pickupName, phone: pickup.pickupPhone, address: pickup.pickupAddress, city: pickup.pickupCity, state: pickup.pickupState, pincode: pickup.pickupPincode || pickup.storePincode, pickupAddressId: order.pickupAddressId };
   // If no pickup address ID on order, try to fetch and use default
   if (!order.pickupAddressId) {
     const pickupResult = await import('../../shared/bookmydocket.mjs').then(m => m.getPickupAddresses());

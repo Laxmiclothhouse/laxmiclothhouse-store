@@ -13,7 +13,7 @@ export async function bookBookMyDocketShipment(order, settings = {}) {
     const res = await fetch('/api/bookmydocket?action=create-shipment', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order, pickup: { storePincode: settings.storePincode } }),
+      body: JSON.stringify({ order, pickup: { storePincode: settings.storePincode, pickupName: settings.pickupName, pickupPhone: settings.pickupPhone, pickupAddress: settings.pickupAddress, pickupCity: settings.pickupCity, pickupState: settings.pickupState, pickupPincode: settings.pickupPincode } }),
     });
     const data = await res.json();
     return { ...data, http: res.status };

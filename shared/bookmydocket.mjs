@@ -48,43 +48,20 @@ export async function createShipment(order, pickup = {}) {
   const t = await getToken();
   if (!t) return { ok: false, error: 'BookMyDocket login failed' };
 
-  // Fetch pickup addresses from BookMyDocket and use the default one
-  let pickupAddressId = order.pickupAddressId || order.pickup?.pickupAddressId;
-  let pickupAddress = null;
-  try {
-    const pickupResult = await getPickupAddresses();
-    if (pickupResult.ok && pickupResult.addresses?.length > 0) {
-      const defaultAddr = pickupResult.addresses.find(a => a.is_default) || pickupResult.addresses[0];
-      pickupAddressId = defaultAddr.id || pickupAddressId;
-      pickupAddress = {
-        name: defaultAddr.name || defaultAddr.contact_name || 'Store',
-        phone: String(defaultAddr.phone || defaultAddr.contact_phone || '').replace(/\D/g, '').slice(-10),
-        address: defaultAddr.address || defaultAddr.address_line1 || '',
-        city: defaultAddr.city || '',
-        state: defaultAddr.state || '',
-        pincode: String(defaultAddr.pincode || defaultAddr.pin_code || '').slice(0, 6),
-        country: 'India',
-      };
-    }
-  } catch (e) {
-    console.warn('[BookMyDocket] Could not fetch pickup addresses:', e?.message);
-  }
-
-  // Fallback: build pickup address from order data if not fetched
-  if (!pickupAddress) {
-    const pickupInfo = order.pickup || {};
-    const ship = order.shipping || {};
-    const storePincode = order.storePincode || pickupInfo.pincode || String(ship.pincode || '').slice(0, 6);
-    pickupAddress = {
-      name: pickupInfo.sellerName || order.storeName || 'Store',
-      phone: pickupInfo.phone || String((order.customer || {}).phone || '').replace(/\D/g, '').slice(-10),
-      address: pickupInfo.address || ship.address || '',
-      city: pickupInfo.city || ship.city || '',
-      state: pickupInfo.state || ship.state || '',
-      pincode: storePincode,
-      country: 'India',
-    };
-  }
+  // Build pickup address from order pickup details (set by admin)
+  const pickupInfo = order.pickup || {};
+  const ship = order.shipping || {};
+  const storePincode = order.storePincode || pickupInfo.pincode || String(ship.pincode || '').slice(0, 6);
+  const pickupAddress = {
+    name: pickupInfo.sellerName || order.storeName || 'Store',
+    phone: String(pickupInfo.phone || '').replace(/\D/g, '').slice(-10) || String((order.customer || {}).phone || '').replace(/\D/g, '').slice(-10),
+    address: pickupInfo.address || '',
+    city: pickupInfo.city || '',
+    state: pickupInfo.state || '',
+    pincode: String(pickupInfo.pincode || storePincode).slice(0, 6),
+    country: 'India',
+  };
+  const pickupAddressId = pickupInfo.pickupAddressId || order.pickupAddressId;
 
   // Build delivery address - ensure all required fields
   const ship = order.shipping || {};
