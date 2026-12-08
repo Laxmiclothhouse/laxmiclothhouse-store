@@ -304,7 +304,7 @@ export default function OrderManage() {
       setDhlMsg(r.error || 'Booking failed.');
       return;
     }
-    setDhlMsg(`Waybill ${r.waybill} created. Marking as shipped…`);
+    setDhlMsg(`Waybill ${r.waybill} created. Order marked as shipped.`);
     mergeDelhivery(order.id, { awb: r.waybill, labelUrl: r.labelUrl || '' });
     // Auto-update status to shipped with tracking info
     updateOrderStatus(order.id, 'shipped', 'Shipped', {
@@ -313,7 +313,6 @@ export default function OrderManage() {
       note: `Shipment booked via BookMyDocket. AWB: ${r.waybill}`,
       by: { uid: user.id, name: user.name || user.email, role: user.role },
     });
-    setTracking({ courier: 'BookMyDocket', trackingNo: r.waybill, open: true, labelUrl: r.labelUrl || '' });
     if (r.labelUrl) window.open(r.labelUrl, '_blank', 'noopener');
   };
 
@@ -513,44 +512,9 @@ export default function OrderManage() {
                 </button>
               )}
             </div>
-          )}
+           )}
 
-          {isStaff && tracking.open && (
-            <div className="track-form" style={{ marginTop: 8 }}>
-              <strong className="muted">Ship {order.id}:</strong>
-              <input
-                value={tracking.courier}
-                onChange={(e) => setTracking({ ...tracking, courier: e.target.value })}
-                placeholder="Courier (e.g. Delhivery)"
-                aria-label="Courier name"
-              />
-              <input
-                value={tracking.trackingNo}
-                onChange={(e) => setTracking({ ...tracking, trackingNo: e.target.value })}
-                placeholder="Tracking number *"
-                aria-label="Tracking number"
-                required
-              />
-              <button
-                type="button"
-                className="btn btn-sm btn-gold"
-                disabled={!String(tracking.trackingNo || '').trim()}
-                onClick={() => apply('shipped', { courier: String(tracking.courier || '').trim(), trackingNo: String(tracking.trackingNo || '').trim() })}
-              >
-                ✓ Ship
-              </button>
-              {tracking.labelUrl && (
-                <a href={tracking.labelUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-ghost">
-                  🖨 Label
-                </a>
-              )}
-              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setTracking({ ...tracking, open: false })}>
-                Cancel
-              </button>
-            </div>
-          )}
-
-          {isStaff && (
+           {isStaff && (
             <div className="ord-actions" style={{ marginTop: 8 }}>
               <button type="button" className="btn btn-sm btn-ghost" onClick={() => setInvoiceOrder(order)}>
                 🧾 View Invoice
