@@ -649,25 +649,24 @@ export function DataProvider({ children }) {
           role: opts.by.role || 'staff',
         }
       : null;
-    let prevStatus = null;
-    let changed = null;
+    // Find the order first to get prevStatus and build changed
+    const prevOrder = orders.find((o) => o.id === id);
+    if (!prevOrder) return;
+    prevStatus = prevOrder.status;
+    changed = {
+      ...prevOrder,
+      status,
+      refundInfo: opts.refundInfo !== undefined ? opts.refundInfo : prevOrder.refundInfo,
+      trackingNo: opts.trackingNo !== undefined ? opts.trackingNo : prevOrder.trackingNo,
+      courier: opts.courier !== undefined ? opts.courier : prevOrder.courier,
+      statusHistory: [
+        ...(prevOrder.statusHistory || []),
+        { status, label: label || status, by, note: opts.note || '', at },
+      ],
+    };
+
     setOrders((prev) => {
-      const next = prev.map((o) => {
-        if (o.id !== id) return o;
-        prevStatus = o.status;
-        changed = {
-          ...o,
-          status,
-          refundInfo: opts.refundInfo !== undefined ? opts.refundInfo : o.refundInfo,
-          trackingNo: opts.trackingNo !== undefined ? opts.trackingNo : o.trackingNo,
-          courier: opts.courier !== undefined ? opts.courier : o.courier,
-          statusHistory: [
-            ...(o.statusHistory || []),
-            { status, label: label || status, by, note: opts.note || '', at },
-          ],
-        };
-        return changed;
-      });
+      const next = prev.map((o) => (o.id === id ? changed : o));
       db.saveOrders(next);
       return next;
     });
